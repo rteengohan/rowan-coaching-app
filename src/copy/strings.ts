@@ -163,6 +163,14 @@ export const copy = {
       { title: "Nothing gets lost", body: "Your questions wait safely until Coach Rowan has seen them." },
       { title: "Calls start ready", body: "Open questions and next steps roll into your weekly call on their own." },
     ],
+    // PLACEHOLDER (Mira, 2026-12-10) for Jules: new slots for the sample-session preview.
+    eyebrow: "Personal coaching with Rowan",
+    previewLabel: "Sample session preview",
+    previewEyebrow: "Sample session",
+    previewSetLabel: (n: number) => `Set ${n}`,
+    previewCueLabel: "Coach cue",
+    previewClipCaption: "Sample form clip, fictional, plays on this device",
+    statusLink: "See what works today",
     honestyTitle: "What is working today",
     honesty: [
       { name: "Sample week", label: "Live" as const, detail: "Works on this device." },
@@ -187,6 +195,23 @@ export const copy = {
     keepGoing: "Log each set as you finish it. Any pace is fine.",
     exerciseSummary: (sets: number, reps: string, load?: string) =>
       `${sets} ${plural(sets, "set", "sets")} of ${reps}${load ? `, ${load}` : ""}`,
+    // PLACEHOLDER (Mira, 2026-12-10) for Jules: new slots on the current-exercise card.
+    nowEyebrow: (workoutTitle: string) => `Now · ${workoutTitle}`,
+    cueLabel: "Coach cue",
+    askAbout: (exerciseName: string) => `Your question goes to Coach Rowan with ${exerciseName}.`,
+    repliesOnExercise: "Coach Rowan replied",
+    restTitle: "Rest of today's session",
+    restDone: "Done",
+    restNow: "Now",
+    coachNextStepsOnly: "Coach Rowan's reply is on your exercise above.",
+    /** One short coach cue per sample exercise (general form cues, no medical advice). */
+    cues: {
+      "Goblet squat": "Hold the bell at your chest, sit down between your heels, and let your knees follow your toes.",
+      "Push-up (hands on a bench)": "Keep your body in one line and lower your chest to the bench edge.",
+      "One-arm dumbbell row": "Pull your elbow toward your hip, pause, then lower slowly.",
+      "Glute bridge": "Press through your heels and pause for a breath at the top.",
+      "Front plank": "Ribs down, glutes tight, and keep breathing steadily.",
+    } as Record<string, string>,
     logSet: "Log set",
     logSetLabel: (name: string) => `Log set, ${name}`,
     undoSet: "Undo",
@@ -249,6 +274,8 @@ export const copy = {
     savedForCallNotice: "Saved for our call. Coach Rowan will see it before then.",
     draftNotice: "Kept as a private draft. Only you can see it.",
     sampleNotice: "This is a sample clip, so no camera was used.",
+    // PLACEHOLDER (Mira, 2026-12-10) for Jules: caption under the clip wherever it travels.
+    clipCaption: "The same clip goes to Coach Rowan's inbox and your call agenda.",
   },
 
   inbox: {
@@ -307,5 +334,7 @@ export const copy = {
     markDoneFailed: "Couldn't mark that done. It is still on the list.",
     ownerClient: "For the client",
     ownerCoach: "For the coach",
+    // PLACEHOLDER (Mira, 2026-12-10) for Jules.
+    clipLabel: "Shared clip",
   },
 } as const;

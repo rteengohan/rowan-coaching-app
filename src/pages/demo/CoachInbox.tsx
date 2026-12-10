@@ -77,13 +77,15 @@ function InboxItem(p: { item: CaptureItem; state: DemoState; store: DemoStore })
         <div data-testid="inbox-item" className="stack">
           <p className="muted">{copy.inbox.sharedAt(formatInstant(item.sharedAt ?? item.createdAt))}</p>
 
-          <div>
+          <div className="question">
             <strong>{copy.inbox.questionLabel}</strong>
             <p>{item.note?.trim() ? item.note : copy.inbox.noQuestion}</p>
           </div>
 
           {item.mediaRef && item.kind !== "text" ? (
-            <MediaPreview mediaRef={item.mediaRef} kind={item.kind} label={`${firstName}'s ${kindWord(item.kind)}`} />
+            <div className="clip">
+              <MediaPreview mediaRef={item.mediaRef} kind={item.kind} label={`${firstName}'s ${kindWord(item.kind)}`} />
+            </div>
           ) : null}
 
           {replies.length > 0 ? (
@@ -209,7 +211,7 @@ export function CoachInbox() {
 
   return (
     <div className="page stack">
-      <header className="stack">
+      <header className="page-head">
         <h1>{copy.inbox.title}</h1>
         <p className="muted">{copy.inbox.lede}</p>
         <p data-testid="inbox-count">{copy.inbox.count(items.length)}</p>
@@ -217,7 +219,7 @@ export function CoachInbox() {
 
       {items.length === 0 ? (
         <Card title={copy.inbox.emptyTitle} className="stack">
-          <div data-testid="inbox-empty" className="stack">
+          <div data-testid="inbox-empty" className="stack state-empty">
             <p>{copy.inbox.emptyBody}</p>
             <Button
               type="button"
@@ -236,7 +238,7 @@ export function CoachInbox() {
           </div>
         </Card>
       ) : (
-        <ul className="stack">
+        <ul className="stack inbox-list">
           {items.map((item) => (
             <InboxItem key={item.id} item={item} state={state} store={store} />
           ))}

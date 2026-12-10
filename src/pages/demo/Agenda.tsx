@@ -5,12 +5,13 @@
  */
 import { Link, useNavigate } from "react-router-dom";
 import { Button, Card } from "../../ui/index.ts";
+import { MediaPreview } from "../../capture/MediaPreview.tsx";
 import { seedWeek } from "../../demo/seed.ts";
 import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoStore } from "../../demo/store-contract.ts";
 import { agendaItems } from "../../domain/handoff.ts";
 import type { FollowUp } from "../../domain/types.ts";
-import { copy, describeItem, formatInstant, zoneName } from "../../copy/strings.ts";
+import { copy, describeItem, formatInstant, kindWord, zoneName } from "../../copy/strings.ts";
 import { ActionError, useAsyncAction } from "../../app/demo-helpers.tsx";
 
 function FollowUpRow(p: { followUp: FollowUp; store: DemoStore }) {
@@ -62,13 +63,13 @@ export function Agenda() {
 
   return (
     <div className="page stack">
-      <header className="stack">
+      <header className="page-head">
         <h1>{copy.agenda.title}</h1>
         <p className="muted">{copy.agenda.lede}</p>
       </header>
 
-      <Card title={copy.agenda.nextCallTitle} className="stack">
-        <p data-testid="next-call-time">
+      <Card title={copy.agenda.nextCallTitle} className="stack next-call">
+        <p data-testid="next-call-time" className="next-call__time">
           <strong>{formatInstant(nextCall.startUtc, client.tz)}</strong>
         </p>
         <p className="muted">{nextCall.title}</p>
@@ -77,7 +78,7 @@ export function Agenda() {
 
       <Card title={copy.agenda.itemsTitle} className="stack">
         {items.length === 0 ? (
-          <div className="stack" data-testid="agenda-empty">
+          <div className="stack state-empty" data-testid="agenda-empty">
             <strong>{copy.agenda.itemsEmptyTitle}</strong>
             <p>{copy.agenda.itemsEmptyBody}</p>
             <Button
@@ -97,9 +98,15 @@ export function Agenda() {
           </div>
         ) : (
           <ul className="stack">
-            {items.map(({ item, action }) => (
+            {items.map(({ item, action }, index) => (
               <li key={`${item.id}-${action.id}`} data-testid="agenda-item" className="stack">
                 <strong>{describeItem(item.kind, item.note)}</strong>
+                {/* The same clip travels from capture to inbox to agenda; show it once per item. */}
+                {item.mediaRef && item.kind !== "text" && items.findIndex((r) => r.item.id === item.id) === index ? (
+                  <div className="clip">
+                    <MediaPreview mediaRef={item.mediaRef} kind={item.kind} label={`${copy.agenda.clipLabel}: ${kindWord(item.kind)}`} />
+                  </div>
+                ) : null}
                 <p className="muted">
                   {action.kind === "flag_for_call"
                     ? copy.agenda.flaggedTag
@@ -116,7 +123,7 @@ export function Agenda() {
 
       <Card title={copy.agenda.followUpsTitle} className="stack">
         {openFollowUps.length === 0 ? (
-          <p data-testid="followups-empty">{copy.agenda.followUpsEmpty}</p>
+          <p data-testid="followups-empty" className="state-empty">{copy.agenda.followUpsEmpty}</p>
         ) : (
           <ul className="stack">
             {openFollowUps.map((f) => (

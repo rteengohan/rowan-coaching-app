@@ -129,7 +129,7 @@ function WorkoutHistory(p: { state: DemoState; tz: string }) {
   if (logs.length === 0) {
     return (
       <Card title={copy.historyTitle} className="stack">
-        <div className="stack" data-testid="history-empty">
+        <div className="stack state-empty" data-testid="history-empty">
           <strong>{copy.historyEmptyTitle}</strong>
           <p>{copy.historyEmptyBody}</p>
         </div>
@@ -180,7 +180,7 @@ function Goals() {
   return (
     <Card title={copy.goalsTitle} className="stack">
       {goals.length === 0 ? (
-        <div className="stack" data-testid="goals-empty">
+        <div className="stack state-empty" data-testid="goals-empty">
           <strong>{copy.goalsEmptyTitle}</strong>
           <p>{copy.goalsEmptyBody}</p>
         </div>
@@ -459,19 +459,21 @@ export function Progress(p: { store?: DemoStore } = {}) {
 
   return (
     <div className="page stack">
-      <header className="stack">
+      <header className="page-head">
         <h1>{copy.title}</h1>
         <p className="muted">{copy.lede}</p>
-        <p className="cluster">
+        <p className="cluster page-head__status">
           <StatusBadge label="Sandbox/Test" />
           <span className="muted">{copy.statusNote}</span>
         </p>
       </header>
 
-      <WorkoutHistory state={state} tz={tz} />
-      <Goals />
-      <Challenge state={state} store={store} />
-      {state.prefs.weighInsEnabled ? <WeighInsOn state={state} store={store} /> : <WeighInsOff store={store} />}
+      <div className="progress-grid">
+        <WorkoutHistory state={state} tz={tz} />
+        <Goals />
+        <Challenge state={state} store={store} />
+        {state.prefs.weighInsEnabled ? <WeighInsOn state={state} store={store} /> : <WeighInsOff store={store} />}
+      </div>
     </div>
   );
 }

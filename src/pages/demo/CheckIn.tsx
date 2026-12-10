@@ -112,13 +112,13 @@ export function CheckIn(p: { store?: DemoStore }) {
   }
 
   const header = (
-    <>
+    <header className="page-head">
       <h1>{copy.title}</h1>
-      <p className="cluster">
+      <p className="cluster page-head__status">
         <StatusBadge label="Live" />
         <span className="muted">{copy.badgeNote}</span>
       </p>
-    </>
+    </header>
   );
 
   /* ---------------- Coach view: submitted check-ins only ---------------- */
@@ -206,10 +206,10 @@ export function CheckIn(p: { store?: DemoStore }) {
   return (
     <div className="page stack">
       {header}
-      <p>{copy.intro}</p>
+      <p className="lede">{copy.intro}</p>
 
       {showForm ? (
-        <Card title="This week" className="stack">
+        <Card title="This week" className="stack checkin-form">
           {questions.map((q) => {
             const value = values[q.id] ?? "";
             return (
@@ -278,10 +278,10 @@ export function CheckIn(p: { store?: DemoStore }) {
         </Card>
       ) : null}
 
-      {notice ? <p role="status">{notice}</p> : null}
+      {notice ? <p role="status" className="notice">{notice}</p> : null}
 
       <Card title={copy.pastTitle} className="stack">
-        {past.length === 0 ? <p>{copy.pastEmpty}</p> : null}
+        {past.length === 0 ? <p className="state-empty">{copy.pastEmpty}</p> : null}
         {past.map((s) => (
           <article key={s.id} className="stack stack-sm" data-testid="checkin-past">
             <h3>Week of {s.weekOf}</h3>

@@ -14,24 +14,37 @@
 :root {
   color-scheme: light;
 
-  /* Colour: light */
-  --c-bg: #f4f6f9;
+  /* Colour: light. "Chalk and iron" (Mira, 2026-12-10): warm chalk paper, charcoal ink,
+     one ember accent. Every name from Sable's set is kept; only values changed. */
+  --c-bg: #f3f1ec;
   --c-surface: #ffffff;
-  --c-surface-2: #eaeef3;
-  --c-text: #0b0f14;
-  --c-muted: #475467;
-  --c-border: #7a8696;
-  --c-hairline: #d5dbe3;
-  --c-primary: #0f6b4a;
+  --c-surface-2: #e9e6df;
+  --c-text: #141517;
+  --c-muted: #514c45;
+  --c-border: #7c776f;
+  --c-hairline: #d9d5cc;
+  --c-primary: #b23c0a;
   --c-on-primary: #ffffff;
-  --c-danger: #b42318;
+  --c-danger: #a3123a;
   --c-on-danger: #ffffff;
-  --c-link: #0b5cad;
+  --c-link: #953208;
   --c-focus: #1d4ed8;
-  --c-backdrop-worst: #c9d2dc;
+  --c-backdrop-worst: #cdc8bd;
+  /* Success state bar and tick (never colour alone: the notice also leads with a tick glyph). */
+  --c-success: #1b7547;
+
+  /* Ink: the charcoal "gym floor" panel used for the one focal block per screen
+     (Home session preview, Today's current exercise). Same role in both themes. */
+  --c-ink: #17191c;
+  --c-ink-2: #24272b;
+  --c-ink-line: #3a3e44;
+  --c-on-ink: #f3f1ec;
+  --c-on-ink-muted: #bdb7ab;
+  --c-accent-on-ink: #ff8a4c;
+  --c-focus-on-ink: #9cc0ff;
 
   /* Glass */
-  --glass-tint: rgb(255 255 255 / 0.78);
+  --glass-tint: rgb(255 255 255 / 0.8);
   --glass-solid: #ffffff;
   --glass-blur: 20px;
   --glass-saturate: 1.4;
@@ -44,8 +57,10 @@
   --scrim: rgb(11 15 20 / 0.5);
 
   /* Type */
-  --font-sans: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --font-display: -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Numbers that a client reads mid-set (sets x reps, load) use tabular figures. */
+  --font-numeric: ui-rounded, -apple-system, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
   --fs-xs: 0.8125rem;
   --fs-sm: 0.9375rem;
   --fs-md: 1.0625rem;
@@ -57,6 +72,12 @@
   --fw-regular: 400;
   --fw-medium: 560;
   --fw-bold: 700;
+  --fw-black: 800;
+  /* Display sizes for the focal block only (fluid, never below 2rem at 320 px). */
+  --fs-3xl: clamp(2rem, 1.35rem + 3.2vw, 3.5rem);
+  --fs-stat: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+  --ls-tight: -0.025em;
+  --ls-caps: 0.12em;
 
   /* Spacing (4px base) */
   --sp-1: 0.25rem;
@@ -70,8 +91,8 @@
   /* Radii and sizes */
   --r-sm: 10px;
   --r-button: 14px;
-  --r-card: 20px;
-  --r-sheet: 28px;
+  --r-card: 18px;
+  --r-sheet: 26px;
   --r-pill: 999px;
   --target: 44px;
   --tabbar-h: 64px;
@@ -89,23 +110,32 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --c-bg: #0b0f14;
-    --c-surface: #151b23;
-    --c-surface-2: #1e2630;
-    --c-text: #f5f7fa;
-    --c-muted: #b8c2cf;
-    --c-border: #5f6c7b;
-    --c-hairline: #2a3441;
-    --c-primary: #3ddc97;
-    --c-on-primary: #06281a;
-    --c-danger: #ff8a80;
-    --c-on-danger: #2a0a07;
-    --c-link: #8cc8ff;
-    --c-focus: #7cc4ff;
-    --c-backdrop-worst: #5a6b7d;
+    --c-bg: #0e0f11;
+    --c-surface: #18191c;
+    --c-surface-2: #222429;
+    --c-text: #f3f1ec;
+    --c-muted: #b9b3a8;
+    --c-border: #77726a;
+    --c-hairline: #2e3035;
+    --c-primary: #ff7f3f;
+    --c-on-primary: #1c0a02;
+    --c-danger: #ff8fa8;
+    --c-on-danger: #2b0610;
+    --c-link: #ffa576;
+    --c-focus: #8cb4ff;
+    --c-backdrop-worst: #5c5a55;
+    --c-success: #5fd39a;
 
-    --glass-tint: rgb(21 27 35 / 0.72);
-    --glass-solid: #151b23;
+    --c-ink: #1f2226;
+    --c-ink-2: #2a2e33;
+    --c-ink-line: #42474e;
+    --c-on-ink: #f3f1ec;
+    --c-on-ink-muted: #bdb7ab;
+    --c-accent-on-ink: #ff8a4c;
+    --c-focus-on-ink: #9cc0ff;
+
+    --glass-tint: rgb(24 25 28 / 0.74);
+    --glass-solid: #18191c;
     --glass-edge: rgb(255 255 255 / 0.12);
 
     --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
@@ -118,23 +148,32 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg: #0b0f14;
-  --c-surface: #151b23;
-  --c-surface-2: #1e2630;
-  --c-text: #f5f7fa;
-  --c-muted: #b8c2cf;
-  --c-border: #5f6c7b;
-  --c-hairline: #2a3441;
-  --c-primary: #3ddc97;
-  --c-on-primary: #06281a;
-  --c-danger: #ff8a80;
-  --c-on-danger: #2a0a07;
-  --c-link: #8cc8ff;
-  --c-focus: #7cc4ff;
-  --c-backdrop-worst: #5a6b7d;
+  --c-bg: #0e0f11;
+  --c-surface: #18191c;
+  --c-surface-2: #222429;
+  --c-text: #f3f1ec;
+  --c-muted: #b9b3a8;
+  --c-border: #77726a;
+  --c-hairline: #2e3035;
+  --c-primary: #ff7f3f;
+  --c-on-primary: #1c0a02;
+  --c-danger: #ff8fa8;
+  --c-on-danger: #2b0610;
+  --c-link: #ffa576;
+  --c-focus: #8cb4ff;
+  --c-backdrop-worst: #5c5a55;
+  --c-success: #5fd39a;
 
-  --glass-tint: rgb(21 27 35 / 0.72);
-  --glass-solid: #151b23;
+  --c-ink: #1f2226;
+  --c-ink-2: #2a2e33;
+  --c-ink-line: #42474e;
+  --c-on-ink: #f3f1ec;
+  --c-on-ink-muted: #bdb7ab;
+  --c-accent-on-ink: #ff8a4c;
+  --c-focus-on-ink: #9cc0ff;
+
+  --glass-tint: rgb(24 25 28 / 0.74);
+  --glass-solid: #18191c;
   --glass-edge: rgb(255 255 255 / 0.12);
 
   --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);

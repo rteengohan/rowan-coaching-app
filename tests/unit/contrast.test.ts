@@ -149,6 +149,30 @@ describe.each(themes)("contrast: %s theme", (_name, t) => {
     expect(ratio(hex(t, "--c-muted"), solid)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Mira's overhaul (2026-12-10): the charcoal "ink" focal panel, its inner rows, and the success bar.
+  it("ink panel text, muted text, accent and inner rows are legible (4.5:1)", () => {
+    for (const panel of ["--c-ink", "--c-ink-2"]) {
+      for (const fg of ["--c-on-ink", "--c-on-ink-muted", "--c-accent-on-ink"]) {
+        expect(ratio(hex(t, fg), hex(t, panel)), `${fg} on ${panel}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("primary buttons on ink use the accent fill with an ink label (4.5:1) and stand out from the panel (3:1)", () => {
+    expect(ratio(hex(t, "--c-ink"), hex(t, "--c-accent-on-ink"))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(hex(t, "--c-accent-on-ink"), hex(t, "--c-ink"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("focus ring on ink and ink panel lines are visible (3:1 for the ring)", () => {
+    expect(ratio(hex(t, "--c-focus-on-ink"), hex(t, "--c-ink"))).toBeGreaterThanOrEqual(3);
+    expect(ratio(hex(t, "--c-focus-on-ink"), hex(t, "--c-ink-2"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("success bar is at least 3:1 on surface-2 and surface", () => {
+    expect(ratio(hex(t, "--c-success"), hex(t, "--c-surface-2"))).toBeGreaterThanOrEqual(3);
+    expect(ratio(hex(t, "--c-success"), surface())).toBeGreaterThanOrEqual(3);
+  });
+
   it("glass tint over the worst-case backdrop keeps text and muted text legible", () => {
     const glass = composite(t, "--glass-tint", hex(t, "--c-backdrop-worst"));
     expect(ratio(hex(t, "--c-text"), glass)).toBeGreaterThanOrEqual(4.5);

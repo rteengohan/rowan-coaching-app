@@ -5,12 +5,16 @@
  * -> Send now. The draft is saved first under a client UUID, then shared, so a retry never
  * duplicates the item (D7). The Client/Coach switch is a demo VIEW, never authorization.
  *
+ * Visual overhaul (Mira, 2026-12-10): Today opens on the current exercise (name, sets x reps,
+ * coach cue, set logger) in the charcoal focal panel, with Ask Rowan and Coach Rowan's replies
+ * attached to it, then the next call. Behaviour and data-testids are unchanged.
+ *
  * Shared helpers (`useAsyncAction`, `ActionError`, `ViewSwitchNote`, `newId`) were moved to
  * src/app/demo-helpers.tsx during Wave 1 integration (Ines).
  */
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, Field, ProgressRing, Sheet } from "../../ui/index.ts";
+import { Button, Card, Field, Sheet } from "../../ui/index.ts";
 import { CaptureSheet } from "../../capture/CaptureSheet.tsx";
 import type { CaptureAttachment } from "../../capture/CaptureSheet.tsx";
 import { MediaPreview } from "../../capture/MediaPreview.tsx";
@@ -59,11 +63,22 @@ function clientStatus(state: DemoState, item: CaptureItem): string {
 
 /* ---------- workout ---------- */
 
-function ExerciseRow(p: { exercise: Exercise; workoutId: string; log: WorkoutLog | undefined; store: DemoStore }) {
+function ExerciseRow(p: {
+  exercise: Exercise;
+  workoutId: string;
+  log: WorkoutLog | undefined;
+  store: DemoStore;
+  /** "current" renders the focal exercise card body (Mira); "row" is the compact session list. */
+  variant?: "current" | "row";
+}) {
   const { exercise, log, store, workoutId } = p;
+  const variant = p.variant ?? "row";
   const action = useAsyncAction();
   const logId = useRef<string>(log?.id ?? newId());
   const done = Math.min(exercise.sets, Math.max(0, log?.completedSets ?? 0));
+  const detail = [exercise.load, exercise.effort].filter(Boolean).join(" · ");
+  const cue = copy.today.cues[exercise.name] ?? exercise.notes;
+  const finished = done >= exercise.sets;
 
   function save(next: number) {
     const record: WorkoutLog = {
@@ -80,38 +95,84 @@ function ExerciseRow(p: { exercise: Exercise; workoutId: string; log: WorkoutLog
     }, copy.today.logFailed);
   }
 
+  const stepper = (
+    <div className="cluster stepper" role="group" aria-label={copy.today.setGroupLabel(exercise.name)}>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={copy.today.undoSetLabel(exercise.name)}
+        data-testid="set-undo"
+        disabled={action.busy || done <= 0}
+        onClick={() => void save(done - 1)}
+      >
+        {copy.today.undoSet}
+      </Button>
+      <span className="stepper__count" data-testid="set-count" aria-live="polite">
+        {copy.today.setCount(done, exercise.sets)}
+      </span>
+      <Button
+        type="button"
+        variant={variant === "current" ? "primary" : "secondary"}
+        aria-label={copy.today.logSetLabel(exercise.name)}
+        data-testid="set-log"
+        disabled={action.busy || done >= exercise.sets}
+        onClick={() => void save(done + 1)}
+      >
+        {copy.today.logSet}
+      </Button>
+    </div>
+  );
+
+  /* Set pips: one per prescribed set, filled when logged. Decorative; the count is the text. */
+  const pips = (
+    <ol className="pips" aria-hidden="true">
+      {Array.from({ length: exercise.sets }, (_, i) => (
+        <li key={i} className={i < done ? "pip is-done" : "pip"}>
+          <span className="pip__n">{i + 1}</span>
+          <span className="pip__v">{exercise.load ? `${exercise.load} × ${exercise.reps}` : exercise.reps}</span>
+        </li>
+      ))}
+    </ol>
+  );
+
+  if (variant === "current") {
+    return (
+      <div className="exercise exercise--current stack" data-testid="exercise-row">
+        <div className="exercise__info">
+          <h2 className="exercise__name">{exercise.name}</h2>
+          <p className="rx">
+            <span className="rx__stat" aria-hidden="true">
+              {exercise.sets} × {exercise.reps}
+            </span>
+            <span className="visually-hidden">{copy.today.exerciseSummary(exercise.sets, exercise.reps, exercise.load)}</span>
+            {detail ? <span className="rx__detail">{detail}</span> : null}
+          </p>
+        </div>
+        {cue ? (
+          <div className="cue">
+            <p className="cue__label">{copy.today.cueLabel}</p>
+            <p className="cue__text">{cue}</p>
+          </div>
+        ) : null}
+        {pips}
+        {stepper}
+        <ActionError message={action.error} onRetry={() => void action.retry()} busy={action.busy} />
+      </div>
+    );
+  }
+
   return (
-    <li className="exercise stack" data-testid="exercise-row">
+    <li className={finished ? "exercise stack is-done" : "exercise stack"} data-testid="exercise-row">
       <div className="exercise__info">
-        <strong>{exercise.name}</strong>
+        <strong>
+          {finished ? <span className="exercise__tick" aria-hidden="true">✓</span> : null}
+          {exercise.name}
+          {finished ? <span className="visually-hidden">, {copy.today.restDone}</span> : null}
+        </strong>
         <span className="muted">{copy.today.exerciseSummary(exercise.sets, exercise.reps, exercise.load)}</span>
-        {exercise.notes ? <span className="muted">{exercise.notes}</span> : null}
+        {cue ? <span className="muted exercise__cue">{cue}</span> : null}
       </div>
-      <div className="cluster stepper" role="group" aria-label={copy.today.setGroupLabel(exercise.name)}>
-        <Button
-          type="button"
-          variant="ghost"
-          aria-label={copy.today.undoSetLabel(exercise.name)}
-          data-testid="set-undo"
-          disabled={action.busy || done <= 0}
-          onClick={() => void save(done - 1)}
-        >
-          {copy.today.undoSet}
-        </Button>
-        <span className="stepper__count" data-testid="set-count" aria-live="polite">
-          {copy.today.setCount(done, exercise.sets)}
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          aria-label={copy.today.logSetLabel(exercise.name)}
-          data-testid="set-log"
-          disabled={action.busy || done >= exercise.sets}
-          onClick={() => void save(done + 1)}
-        >
-          {copy.today.logSet}
-        </Button>
-      </div>
+      {stepper}
       <ActionError message={action.error} onRetry={() => void action.retry()} busy={action.busy} />
     </li>
   );
@@ -166,8 +227,13 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
 
   return (
     <div className="stack" ref={root} tabIndex={-1}>
-      <MediaPreview mediaRef={attachment.mediaRef} kind={attachment.kind} label={attachment.name} />
-      {attachment.isSample ? <p className="muted">{copy.capture.sampleNotice}</p> : null}
+      <div className="clip">
+        <MediaPreview mediaRef={attachment.mediaRef} kind={attachment.kind} label={attachment.name} />
+        <p className="clip__caption">
+          {attachment.isSample ? `${copy.capture.sampleNotice} ` : ""}
+          {copy.capture.clipCaption}
+        </p>
+      </div>
       <Field label={copy.capture.noteLabel} hint={copy.capture.noteHint}>
         <textarea
           data-testid="capture-note"
@@ -237,7 +303,9 @@ function DraftRow(p: { item: CaptureItem; store: DemoStore }) {
         <p className="muted">{copy.today.draftsPrivate}</p>
       </div>
       {item.mediaRef && item.kind !== "text" ? (
-        <MediaPreview mediaRef={item.mediaRef} kind={item.kind} label={kindWord(item.kind)} />
+        <div className="clip">
+          <MediaPreview mediaRef={item.mediaRef} kind={item.kind} label={kindWord(item.kind)} />
+        </div>
       ) : null}
       <div className="cluster">
         <Button
@@ -345,35 +413,34 @@ export function Today() {
     );
   }
 
+  // The current exercise is the first one with sets left; when all are done, the last one.
+  const current =
+    workout.exercises.find((e) => Math.max(0, logsByExercise.get(e.id)?.completedSets ?? 0) < e.sets) ??
+    workout.exercises[workout.exercises.length - 1];
+  const otherSteps = actions.followUps.length + actions.flagged.length;
+
   return (
-    <div className="page stack">
-      <header className="stack">
+    <div className="page stack today">
+      <header className="page-head today__head">
+        <p className="eyebrow">{formatDay(now, tz)}</p>
         <h1>{copy.today.greeting(partOfDay(now, tz), firstName)}</h1>
-        <p className="muted">{formatDay(now, tz)}</p>
-      </header>
-
-      <p role="status" data-testid="capture-notice" className={notice ? "notice" : "visually-hidden"}>
-        {notice}
-      </p>
-
-      <Card title={workout.title} eyebrow={copy.today.workoutTitle} className="stack">
-        <div className="cluster progress-row">
-          <div className="progress-item">
-            <ProgressRing value={workoutFraction} label={copy.today.setsDoneLabel(doneSets, totalSets)} />
-            <p data-testid="workout-progress">{copy.today.setsDone(doneSets, totalSets)}</p>
+        <div className="today__meters">
+          <div className="meter">
+            <span className="meter__bar" aria-hidden="true">
+              <span style={{ inlineSize: `${Math.round(workoutFraction * 100)}%` }} />
+            </span>
+            <p data-testid="workout-progress">
+              <span className="visually-hidden">{copy.today.setsDoneLabel(doneSets, totalSets)}. </span>
+              <span aria-hidden="true">{copy.today.setsDone(doneSets, totalSets)}</span>
+            </p>
           </div>
-          <div className="progress-item">
-            <ProgressRing
-              value={cp.fraction}
-              label={
-                cp.phase === "during"
-                  ? copy.today.challengeLabel(challenge.title, cp.day, cp.total)
-                  : `${challenge.title}: ${cp.phase === "before" ? copy.today.challengeBefore(challenge.startDate) : copy.today.challengeAfter}`
-              }
-            />
+          <div className="meter">
+            <span className="meter__bar" aria-hidden="true">
+              <span style={{ inlineSize: `${Math.round(cp.fraction * 100)}%` }} />
+            </span>
             <p>
               {challenge.title}
-              <br />
+              {": "}
               <span className="muted">
                 {cp.phase === "during"
                   ? copy.today.challengeDay(cp.day, cp.total)
@@ -384,53 +451,89 @@ export function Today() {
             </p>
           </div>
         </div>
+      </header>
 
-        <p className="muted">{doneSets >= totalSets && totalSets > 0 ? copy.today.allDone : copy.today.keepGoing}</p>
+      <p role="status" data-testid="capture-notice" className={notice ? "notice" : "visually-hidden"}>
+        {notice}
+      </p>
 
-        <div className="ask-rowan stack">
-          <Button
-            type="button"
-            variant="primary"
-            block
-            data-testid="ask-rowan"
-            onClick={() => setCaptureOpen(true)}
-          >
-            {copy.today.askRowan}
-          </Button>
-          <p className="muted">{copy.today.askHint}</p>
-        </div>
+      {current ? (
+        <section className="current ink stack" aria-label={copy.today.workoutTitle}>
+          <p className="eyebrow ink__eyebrow">{copy.today.nowEyebrow(workout.title)}</p>
+          <ExerciseRow
+            key={`${state.version}-${current.id}`}
+            variant="current"
+            exercise={current}
+            workoutId={workout.id}
+            log={logsByExercise.get(current.id)}
+            store={store}
+          />
 
-        <ul className="stack exercise-list">
-          {workout.exercises.map((exercise) => (
-            <ExerciseRow
-              key={`${state.version}-${exercise.id}`}
-              exercise={exercise}
-              workoutId={workout.id}
-              log={logsByExercise.get(exercise.id)}
-              store={store}
-            />
-          ))}
-        </ul>
+          <div className="ask-rowan stack">
+            <Button
+              type="button"
+              variant="primary"
+              block
+              data-testid="ask-rowan"
+              onClick={() => setCaptureOpen(true)}
+            >
+              {copy.today.askRowan}
+            </Button>
+            <p>
+              {copy.today.askHint} {copy.today.askAbout(current.name)}
+            </p>
+          </div>
+
+          {actions.replies.length > 0 ? (
+            <div className="replies stack">
+              <h3 className="replies__title">{copy.today.repliesOnExercise}</h3>
+              <ul className="stack">
+                {actions.replies.map((reply) => {
+                  const source = state.items.find((i) => i.id === reply.itemId);
+                  return (
+                    <li key={reply.id} data-testid="today-coach-action" className="reply">
+                      <strong className="reply__tag">{copy.today.replyTag}</strong>
+                      <p className="reply__text">{reply.text}</p>
+                      {source ? (
+                        <p className="reply__about">{copy.today.replyAbout(describeItem(source.kind, source.note))}</p>
+                      ) : null}
+                      {source?.mediaRef && source.kind !== "text" ? (
+                        <div className="clip clip--ink">
+                          <MediaPreview mediaRef={source.mediaRef} kind={source.kind} label={kindWord(source.kind)} />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <Card title={copy.today.nextCallTitle} className="stack next-call" as="section">
+        <p data-testid="next-call-time" className="next-call__time">
+          <strong>{formatInstant(nextCall.startUtc, tz)}</strong>
+        </p>
+        <p className="muted">
+          {nextCall.title}, {copy.today.nextCallLength(nextCall.durationMinutes)}
+        </p>
+        <p className="muted">{copy.today.nextCallZone(zoneName(tz))}</p>
+        <p>
+          <Link to="/demo/agenda">{copy.today.nextCallAgenda}</Link>
+        </p>
       </Card>
 
       <Card title={copy.today.coachCardTitle(coach.name)} className="stack">
         {actionCount === 0 ? (
-          <div className="stack" data-testid="coach-empty">
+          <div className="stack state-empty" data-testid="coach-empty">
             <strong>{copy.today.coachEmptyTitle}</strong>
             <p>{copy.today.coachEmptyBody}</p>
           </div>
+        ) : otherSteps === 0 ? (
+          <p className="muted">{copy.today.coachNextStepsOnly}</p>
         ) : (
           <ul className="stack">
-            {actions.replies.map((reply) => {
-              const source = state.items.find((i) => i.id === reply.itemId);
-              return (
-                <li key={reply.id} data-testid="today-coach-action">
-                  <strong>{copy.today.replyTag}</strong>
-                  <p>{reply.text}</p>
-                  {source ? <p className="muted">{copy.today.replyAbout(describeItem(source.kind, source.note))}</p> : null}
-                </li>
-              );
-            })}
             {actions.followUps.map((followUp) => (
               <li key={followUp.id} data-testid="today-coach-action">
                 <strong>{copy.today.followUpTag}</strong>
@@ -447,21 +550,27 @@ export function Today() {
         )}
       </Card>
 
-      <Card title={copy.today.nextCallTitle} className="stack" as="section">
-        <p data-testid="next-call-time">
-          <strong>{formatInstant(nextCall.startUtc, tz)}</strong>
-        </p>
-        <p className="muted">
-          {nextCall.title}, {copy.today.nextCallLength(nextCall.durationMinutes)}
-        </p>
-        <p className="muted">{copy.today.nextCallZone(zoneName(tz))}</p>
-        <Link to="/demo/agenda">{copy.today.nextCallAgenda}</Link>
+      <Card title={workout.title} eyebrow={copy.today.restTitle} className="stack session">
+        <p className="muted">{doneSets >= totalSets && totalSets > 0 ? copy.today.allDone : copy.today.keepGoing}</p>
+        <ul className="stack exercise-list">
+          {workout.exercises
+            .filter((exercise) => exercise.id !== current?.id)
+            .map((exercise) => (
+              <ExerciseRow
+                key={`${state.version}-${exercise.id}`}
+                exercise={exercise}
+                workoutId={workout.id}
+                log={logsByExercise.get(exercise.id)}
+                store={store}
+              />
+            ))}
+        </ul>
       </Card>
 
       <Card title={copy.today.draftsTitle} className="stack">
         <p className="muted">{copy.today.draftsHelp}</p>
         {drafts.length === 0 ? (
-          <p data-testid="drafts-empty">{copy.today.draftsEmpty}</p>
+          <p data-testid="drafts-empty" className="state-empty">{copy.today.draftsEmpty}</p>
         ) : (
           <ul className="stack">
             {drafts.map((item) => (
@@ -473,7 +582,7 @@ export function Today() {
 
       <Card title={copy.today.sharedTitle} className="stack">
         {sharedItems.length === 0 ? (
-          <p>{copy.today.sharedEmpty}</p>
+          <p className="state-empty">{copy.today.sharedEmpty}</p>
         ) : (
           <ul className="stack">
             {sharedItems.map((item) => (
