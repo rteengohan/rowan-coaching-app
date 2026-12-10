@@ -7,6 +7,7 @@
  * Scope: general fitness and habit support. No medical, diagnostic or dietetic content.
  */
 import type {
+  AppNotification,
   Challenge,
   Goal,
   IanaZone,
@@ -14,11 +15,13 @@ import type {
   IsoUtc,
   Meeting,
   Message,
+  PaymentRecord,
+  Reminder,
   Uuid,
   Workout,
   WorkoutLog,
 } from "../domain/types.ts";
-import type { DemoState } from "./store-contract.ts";
+import type { DemoPrefs, DemoState } from "./store-contract.ts";
 
 export interface SeedWeek {
   client: { id: Uuid; name: string; tz: IanaZone };
@@ -161,6 +164,109 @@ function buildSeedWeek(now: Date): SeedWeek {
   };
 }
 
+/** "YYYY-MM" for the month `offset` months from the month containing `now` in `tz`. */
+function monthKey(now: Date, tz: IanaZone, offset: number): string {
+  const [y, m] = localDate(now, tz).split("-").map(Number) as [number, number];
+  const idx = y * 12 + (m - 1) + offset;
+  return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Wave 2 default preferences: weigh-ins off, client zone, quiet hours 21:00–07:00. */
+export function createDefaultPrefs(): DemoPrefs {
+  return { weighInsEnabled: false, tz: CLIENT_TZ, quietHours: { start: "21:00", end: "07:00" } };
+}
+
+/** Individual plan price (D19: USD 225 / month). Hollis's plans config is the source of truth. */
+const SAMPLE_INDIVIDUAL_CENTS = 22500;
+
+/** Wave 2 seed collections. Fictional samples only, labelled "sample" in `reference`. */
+function buildWave2Seed(now: Date): Pick<
+  DemoState,
+  | "weighIns"
+  | "foodEntries"
+  | "payments"
+  | "attendance"
+  | "notifications"
+  | "reminders"
+  | "challengeCheckins"
+  | "checkinSubmissions"
+  | "prefs"
+> {
+  const lastMonth = monthKey(now, CLIENT_TZ, -1);
+  const monthBefore = monthKey(now, CLIENT_TZ, -2);
+  const payments: PaymentRecord[] = [
+    {
+      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f4001",
+      clientId: DEMO_CLIENT_ID,
+      planId: "individual",
+      periodMonth: lastMonth,
+      amountCents: SAMPLE_INDIVIDUAL_CENTS,
+      currency: "USD",
+      method: "zelle",
+      status: "verified",
+      createdAt: iso(daysFrom(now, -33)),
+      updatedAt: iso(daysFrom(now, -31)),
+      reportedAt: iso(daysFrom(now, -33)),
+      verifiedAt: iso(daysFrom(now, -31)),
+      reference: "Sample (fictional) Zelle payment",
+    },
+    {
+      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f4002",
+      clientId: DEMO_CLIENT_ID,
+      planId: "individual",
+      periodMonth: monthBefore,
+      amountCents: SAMPLE_INDIVIDUAL_CENTS,
+      currency: "USD",
+      method: "card",
+      status: "paid",
+      createdAt: iso(daysFrom(now, -62)),
+      updatedAt: iso(daysFrom(now, -62)),
+      verifiedAt: iso(daysFrom(now, -62)),
+      reference: "Sample (fictional) card payment, no real charge",
+    },
+  ];
+  const reminders: Reminder[] = [
+    {
+      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f5001",
+      kind: "workout",
+      localTime: "07:30",
+      tz: CLIENT_TZ,
+      days: [1, 3, 5],
+      enabled: true,
+    },
+    {
+      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f5002",
+      kind: "checkin",
+      localTime: "18:00",
+      tz: CLIENT_TZ,
+      days: [0],
+      enabled: true,
+    },
+  ];
+  const notifications: AppNotification[] = [
+    {
+      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f6001",
+      kind: "welcome",
+      recipientId: DEMO_CLIENT_ID,
+      title: "Welcome to the sample week",
+      body: "This is a fictional demo on your device only. Nothing here is sent anywhere.",
+      read: false,
+      createdAt: iso(daysFrom(now, -1)),
+    },
+  ];
+  return {
+    weighIns: [],
+    foodEntries: [],
+    payments,
+    attendance: [],
+    notifications,
+    reminders,
+    challengeCheckins: [],
+    checkinSubmissions: [],
+    prefs: createDefaultPrefs(),
+  };
+}
+
 /** Static fictional week, built when this module loads. Use createInitialState() for reset-safe dates. */
 export const seedWeek: SeedWeek = buildSeedWeek(new Date());
 
@@ -210,5 +316,6 @@ export function createInitialState(): DemoState {
     workoutLogs,
     checkinAnswers: [],
     messages,
+    ...buildWave2Seed(now),
   };
 }

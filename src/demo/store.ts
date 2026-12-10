@@ -22,13 +22,33 @@ import {
   applyShare,
   type Transition,
 } from "../domain/handoff.ts";
-import { createInitialState } from "./seed.ts";
-import type { DemoRole, DemoState, DemoStore, UpsertableCollection, UpsertableCollections } from "./store-contract.ts";
+import { createDefaultPrefs, createInitialState } from "./seed.ts";
+import type {
+  DemoPrefs,
+  DemoRole,
+  DemoState,
+  DemoStore,
+  UpsertableCollection,
+  UpsertableCollections,
+} from "./store-contract.ts";
 
 /** IndexedDB schema version (object stores). Bump only with an upgrade step. */
 const DB_VERSION = 1;
-/** Shape version of the stored blob. A mismatch reseeds (demo data is disposable). */
-const STATE_SCHEMA = 1;
+/**
+ * Shape version of the stored blob. 1 = Wave 1, 2 = Wave 2 (adds the collections in
+ * WAVE2_KEYS and `prefs`). Older known schemas are migrated in place; unknown ones reseed.
+ */
+const STATE_SCHEMA = 2;
+const WAVE2_KEYS = [
+  "weighIns",
+  "foodEntries",
+  "payments",
+  "attendance",
+  "notifications",
+  "reminders",
+  "challengeCheckins",
+  "checkinSubmissions",
+] as const satisfies readonly UpsertableCollection[];
 const OBJECT_STORE = "kv";
 const STATE_KEY = "state";
 const DEFAULT_DB_NAME = "rowan-demo";
@@ -56,6 +76,39 @@ function isDemoState(x: unknown): x is DemoState {
       Array.isArray(s[k]),
     )
   );
+}
+
+/**
+ * Bring a stored Wave 1 (or partially Wave 2) state up to the current shape. Existing
+ * records are kept as they are; only missing Wave 2 keys are filled, from a fresh seed
+ * (fictional samples) and default prefs. Returns null if nothing needed changing.
+ */
+function migrate(s: DemoState): DemoState | null {
+  const raw = s as unknown as Record<string, unknown>;
+  const missing = WAVE2_KEYS.filter((k) => !Array.isArray(raw[k]));
+  const p = raw.prefs as Partial<DemoPrefs> | undefined;
+  const prefsOk =
+    !!p &&
+    typeof p === "object" &&
+    typeof p.weighInsEnabled === "boolean" &&
+    typeof p.tz === "string" &&
+    !!p.quietHours &&
+    typeof p.quietHours.start === "string" &&
+    typeof p.quietHours.end === "string";
+  if (missing.length === 0 && prefsOk) return null;
+  const seed = createInitialState();
+  const next: DemoState = { ...s };
+  for (const k of missing) (next as unknown as Record<string, unknown>)[k] = seed[k];
+  if (!prefsOk) {
+    const d = createDefaultPrefs();
+    const old = p && typeof p === "object" ? p : {};
+    next.prefs = {
+      weighInsEnabled: typeof old.weighInsEnabled === "boolean" ? old.weighInsEnabled : d.weighInsEnabled,
+      tz: typeof old.tz === "string" ? old.tz : d.tz,
+      quietHours: { ...d.quietHours, ...(old.quietHours && typeof old.quietHours === "object" ? old.quietHours : {}) },
+    };
+  }
+  return next;
 }
 
 /* ---------- Minimal IndexedDB wrapper ---------- */
@@ -157,12 +210,20 @@ export function createDemoStore(opts?: { dbName?: string }): DemoStore {
     const stored = await persistence.read();
     if (stored && typeof stored === "object") {
       const rec = stored as Partial<StoredRecord>;
-      if (rec.schema === STATE_SCHEMA && isDemoState(rec.state)) {
-        current = rec.state;
+      if (typeof rec.schema === "number" && rec.schema >= 1 && rec.schema <= STATE_SCHEMA && isDemoState(rec.state)) {
+        const migrated = migrate(rec.state);
+        if (migrated || rec.schema !== STATE_SCHEMA) {
+          // Persist the upgrade once, so disk and memory agree. Existing records survive.
+          const next = migrated ?? rec.state;
+          await persistence.write({ schema: STATE_SCHEMA, state: next });
+          current = next;
+        } else {
+          current = rec.state;
+        }
         return current;
       }
     }
-    // First run, or an unreadable/old blob: seed. Demo data is fictional and disposable.
+    // First run, or an unreadable/unknown blob: seed. Demo data is fictional and disposable.
     const seeded = createInitialState();
     await persistence.write({ schema: STATE_SCHEMA, state: seeded });
     current = seeded;
@@ -205,6 +266,28 @@ export function createDemoStore(opts?: { dbName?: string }): DemoStore {
         const idx = list.findIndex((r) => r.id === record.id);
         const next = idx === -1 ? [...list, record] : list.map((r, i) => (i === idx ? record : r));
         return { state: { ...s, [collection]: next }, result: record, changed: true };
+      }),
+
+    remove: (collection, id) =>
+      mutate((s) => {
+        const list = s[collection] as { id: string }[];
+        const next = list.filter((r) => r.id !== id);
+        const changed = next.length !== list.length;
+        return { state: changed ? { ...s, [collection]: next } : s, result: changed, changed };
+      }),
+
+    setPrefs: (patch) =>
+      mutate((s) => {
+        const prefs: DemoPrefs = {
+          ...s.prefs,
+          ...(patch.weighInsEnabled !== undefined ? { weighInsEnabled: patch.weighInsEnabled } : {}),
+          ...(patch.tz !== undefined ? { tz: patch.tz } : {}),
+          quietHours: {
+            start: patch.quietHours?.start ?? s.prefs.quietHours.start,
+            end: patch.quietHours?.end ?? s.prefs.quietHours.end,
+          },
+        };
+        return { state: { ...s, prefs }, result: prefs, changed: true };
       }),
 
     reset: () =>

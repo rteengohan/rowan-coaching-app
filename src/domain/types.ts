@@ -130,6 +130,16 @@ export interface Challenge {
   clientId?: Uuid;
 }
 
+/** One day's tick on a challenge (Wave 2). Idempotent per (challengeId, day) by convention. */
+export interface ChallengeCheckin {
+  id: Uuid;
+  challengeId: Uuid;
+  /** The client's local calendar day, "YYYY-MM-DD". */
+  day: IsoDate;
+  done: boolean;
+  clientId?: Uuid;
+}
+
 /** Optional feature: weigh-ins are opt-in per client. */
 export interface WeighIn {
   id: Uuid;
@@ -155,6 +165,43 @@ export interface CheckinAnswer {
   weekOf: IsoDate;
   answer: string;
   answeredAt: IsoUtc;
+}
+
+/** A whole weekly check-in submitted at once (Wave 2). Question ids come from content/checkin-questions.json. */
+export interface CheckinSubmission {
+  id: Uuid;
+  /** Monday of the week, client's local date. */
+  weekOf: IsoDate;
+  answers: { questionId: string; text: string }[];
+  submittedAt: IsoUtc;
+  clientId?: Uuid;
+}
+
+/* ---------- Food (Wave 2) ---------- */
+
+export type PortionUnit = "g" | "ml" | "serving";
+
+/** Nutrient values for the logged portion. Unknown is `null`, never 0 (D10, D28). */
+export interface FoodNutrients {
+  energyKcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+}
+
+export interface FoodEntry {
+  id: Uuid;
+  clientId: Uuid;
+  loggedAt: IsoUtc;
+  /** "off" = Open Food Facts lookup, "manual" = typed by the client. */
+  source: "off" | "manual";
+  barcode?: string;
+  productName: string;
+  portion: { amount: number; unit: PortionUnit };
+  nutrients: FoodNutrients;
+  /** True when any value is estimated or scaled from incomplete data. */
+  isEstimate: boolean;
+  note?: string;
 }
 
 /* ---------- Messaging and calls ---------- */
@@ -213,8 +260,10 @@ export interface PaymentRecord {
   id: Uuid;
   clientId: Uuid;
   planId: string;
-  /** "YYYY-MM": the month this payment covers. */
-  billingMonth: string;
+  /** "YYYY-MM": the month this payment covers (Wave 2 name). */
+  periodMonth: string;
+  /** @deprecated Wave 0 name for `periodMonth`. Optional; new code uses `periodMonth`. */
+  billingMonth?: string;
   amountCents: number;
   currency: "USD";
   method: PaymentMethod;
@@ -225,13 +274,42 @@ export interface PaymentRecord {
   status: PaymentStatus;
   createdAt: IsoUtc;
   updatedAt: IsoUtc;
+  /** zelle: when the client said "I paid". */
+  reportedAt?: IsoUtc;
+  /** zelle: when the coach verified it; card: when the verified webhook confirmed it. */
+  verifiedAt?: IsoUtc;
+  /** Free-text reference (Zelle memo, Stripe test id). Demo samples say "sample". Never a real account number. */
+  reference?: string;
 }
 
 /* ---------- Reminders and notifications ---------- */
 
-export type ReminderKind = "checkin" | "meeting" | "next_action" | "payment_due" | "payment_late";
+export type ReminderKind =
+  | "checkin"
+  | "meeting"
+  | "next_action"
+  | "payment_due"
+  | "payment_late"
+  | "workout"
+  | "weigh_in";
 
+/**
+ * A client's recurring reminder setting (Wave 2). Delivery is planned from this in local
+ * time (D20) and deferred out of quiet hours; each send is a `ReminderDelivery`.
+ */
 export interface Reminder {
+  id: Uuid;
+  kind: ReminderKind;
+  /** Local wall-clock time "HH:MM" (24 h) in `tz`. */
+  localTime: string;
+  tz: IanaZone;
+  /** Days of week, 0 = Sunday … 6 = Saturday (same as Date#getDay). */
+  days: number[];
+  enabled: boolean;
+}
+
+/** One planned or attempted send (Wave 0 shape, formerly named `Reminder`). */
+export interface ReminderDelivery {
   id: Uuid;
   recipientId: Uuid;
   kind: ReminderKind;
@@ -243,11 +321,16 @@ export interface Reminder {
   state: "scheduled" | "sent" | "skipped_complete" | "deferred_quiet_hours" | "failed";
 }
 
+export type NotificationKind = "welcome" | "reminder" | "coach_reply" | "payment" | "meeting" | "system";
+
 export interface AppNotification {
   id: Uuid;
-  recipientId: Uuid;
+  kind: NotificationKind;
+  /** Optional in the per-device demo (one fictional recipient); required server-side. */
+  recipientId?: Uuid;
   title: string;
   body: string;
+  read: boolean;
   /** In-app route to open, for example "/app/inbox". */
   href?: string;
   createdAt: IsoUtc;

@@ -68,3 +68,25 @@ Stable `data-testid`s for Quinn: `try-sample-week`, `ask-rowan`, `use-sample-cli
 
 ## Kai: PWA
 `public/manifest.webmanifest`, `public/sw.js`, `src/pwa/register.ts` (`export function registerServiceWorker(): void`, a no-op in dev and tests), `src/pwa/outbox.ts` (IndexedDB outbox, idempotent by UUID: `enqueue`, `flush(send)`, `pending()`), `src/pages/Install.tsx` (`export function Install()`), and PNG icons rendered from Sable's SVGs into `public/icons/` (192, 512, maskable 512, apple-touch-icon 180).
+
+## Wave 2 store additions (Ines, 2026-12-10)
+
+Additive only: every Wave 1 export, method and `data-testid` is unchanged.
+
+**Types (`src/domain/types.ts`)**: new `FoodEntry` (`source: 'off'|'manual'`, `portion {amount, unit: 'g'|'ml'|'serving'}`, `nutrients {energyKcal, protein, carbs, fat}` each `number|null`, never 0 for unknown), `ChallengeCheckin` (`day` is the client's local `YYYY-MM-DD`), `CheckinSubmission` (`answers: {questionId, text}[]`). `WeighIn` and `Attendance` already matched. `PaymentRecord` gains `periodMonth` (`YYYY-MM`), `reportedAt?`, `verifiedAt?`, `reference?`; `billingMonth` is now optional and deprecated. `AppNotification` gains `kind` and `read` (`recipientId` is optional in the demo). `Reminder` is now the recurring setting `{id, kind, localTime 'HH:MM', tz, days (0 = Sunday), enabled}`; the Wave 0 send record is renamed `ReminderDelivery` (no code used it). `ReminderKind` adds `workout` and `weigh_in`.
+
+**`DemoState`** adds `weighIns`, `foodEntries`, `payments`, `attendance`, `notifications`, `reminders`, `challengeCheckins`, `checkinSubmissions` and `prefs: { weighInsEnabled; tz; quietHours: {start, end} }`. All eight arrays are in `UpsertableCollections`.
+
+**Store methods**:
+```ts
+upsert(collection, record)         // id-keyed insert or replace, any UpsertableCollection
+remove(collection, id): Promise<boolean> // false (and no notify) if the id is not there
+setPrefs(patch: DemoPrefsPatch): Promise<DemoPrefs> // quietHours may be partial and is merged
+```
+All writes run through the same serialized queue, persist before updating memory, and notify subscribers. Reset restores the full seed, including the Wave 2 collections and prefs.
+
+**Migration**: stored schema is now 2. A schema 1 blob that passes the Wave 1 shape check is upgraded in place, not reseeded: existing items, logs, role and version survive; each missing Wave 2 array is filled from a fresh seed and `prefs` from defaults. The upgrade is written back once. Unknown schemas still reseed.
+
+**Seed** (fictional): `prefs` = weigh-ins off, `America/New_York`, quiet hours 21:00–07:00. Two sample payments on the individual plan (22500 cents, D19): last month Zelle `verified`, the month before card `paid`, each with `reference` containing "Sample (fictional)". Two reminders: workout 07:30 Mon/Wed/Fri, check-in 18:00 Sunday. One unread `welcome` notification. Other arrays empty. Hollis's plans config stays the source of truth for prices; the seed amount must match it.
+
+Status: **Sandbox/Test** (per-device demo only, unit-tested with fake-indexeddb in `tests/unit/store-collections.test.ts`). No server tables exist for these collections yet.

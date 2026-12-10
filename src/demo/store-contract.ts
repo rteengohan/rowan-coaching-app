@@ -13,13 +13,22 @@
  * D25 still holds inside the demo: the coach view must never show a draft.
  */
 import type {
+  AppNotification,
+  Attendance,
   CaptureItem,
+  ChallengeCheckin,
   CheckinAnswer,
+  CheckinSubmission,
   CoachAction,
   FollowUp,
+  FoodEntry,
+  IanaZone,
   Message,
+  PaymentRecord,
+  Reminder,
   ShareMode,
   Uuid,
+  WeighIn,
   WorkoutLog,
 } from "../domain/types.ts";
 
@@ -36,13 +45,46 @@ export interface DemoState {
   workoutLogs: WorkoutLog[];
   checkinAnswers: CheckinAnswer[];
   messages: Message[];
+  /* Wave 2 additions. A stored Wave 1 state is migrated in place (missing keys defaulted). */
+  weighIns: WeighIn[];
+  foodEntries: FoodEntry[];
+  payments: PaymentRecord[];
+  attendance: Attendance[];
+  notifications: AppNotification[];
+  reminders: Reminder[];
+  challengeCheckins: ChallengeCheckin[];
+  checkinSubmissions: CheckinSubmission[];
+  prefs: DemoPrefs;
 }
+
+/** Per-device demo preferences (Wave 2). */
+export interface DemoPrefs {
+  /** Weigh-ins are opt-in (off by default). */
+  weighInsEnabled: boolean;
+  /** The demo client's IANA zone (D20). */
+  tz: IanaZone;
+  /** Local "HH:MM" window in which reminders are deferred, default 21:00–07:00. */
+  quietHours: { start: string; end: string };
+}
+
+/** `setPrefs` patch: any top-level field; `quietHours` may be partial and is merged. */
+export type DemoPrefsPatch = Partial<Omit<DemoPrefs, "quietHours">> & {
+  quietHours?: Partial<DemoPrefs["quietHours"]>;
+};
 
 /** Records that can be stored with the generic, id-keyed upsert. */
 export interface UpsertableCollections {
   workoutLogs: WorkoutLog;
   checkinAnswers: CheckinAnswer;
   messages: Message;
+  weighIns: WeighIn;
+  foodEntries: FoodEntry;
+  payments: PaymentRecord;
+  attendance: Attendance;
+  notifications: AppNotification;
+  reminders: Reminder;
+  challengeCheckins: ChallengeCheckin;
+  checkinSubmissions: CheckinSubmission;
 }
 export type UpsertableCollection = keyof UpsertableCollections;
 
@@ -81,8 +123,17 @@ export interface DemoStore {
   /** Mark a follow-up done. Completing twice is a no-op. */
   completeFollowUp(id: Uuid): Promise<FollowUp>;
 
-  /** Generic id-keyed upsert for logs, check-in answers and messages. */
+  /** Generic id-keyed upsert for every collection in `UpsertableCollections`. Same id = update. */
   upsert<C extends UpsertableCollection>(collection: C, record: UpsertableCollections[C]): Promise<UpsertableCollections[C]>;
+
+  /**
+   * Remove a record by id from an upsertable collection. Resolves true if something was
+   * removed; removing an unknown or already-removed id is a no-op (false, no notify).
+   */
+  remove(collection: UpsertableCollection, id: Uuid): Promise<boolean>;
+
+  /** Merge a patch into `prefs`, persist and notify. Resolves the new prefs. */
+  setPrefs(patch: DemoPrefsPatch): Promise<DemoPrefs>;
 
   /** Restore the fictional seed and bump `version`. */
   reset(): Promise<DemoState>;
