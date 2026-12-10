@@ -20,7 +20,7 @@ The grader opens the public Netlify URL on a phone or laptop. **No sign-in, paym
 - Zelle report → coach verify. Plans at USD 225 / 100. A coach-only unused-month estimate with an ambiguous case flagged. **Demo data.**
 - Notification center with reminders that stop after completion. Email shown as a preview or test inbox. **Sandbox.**
 - Video join: a simulated call plus the Zoom fallback link. **Needs account** for the live embed.
-- Agents page: a read-only fictional proposal. **Needs owner sign-in** for real use.
+- Agents page in the public demo: a read-only fictional proposal. The **graded live Agents run** is separate: Rowan signs in as the single super admin, reviews the diff, approves once, the server rechecks, the change commits to `main` and Netlify deploys production (no Deploy Preview). See `docs/agents-console-approval.md` for the 9 acceptance criteria. **Needs owner sign-in and accounts.**
 - The app installs (manifest and service worker valid). Today and capture drafts work offline.
 - axe shows no serious or critical violations on the main screens, and all touch targets are ≥ 44 px.
 - No real people, client content or secrets anywhere in the repo, the site, screenshots or logs.
@@ -37,4 +37,4 @@ The grader opens the public Netlify URL on a phone or laptop. **No sign-in, paym
 - **Zero** cross-client or cross-group data exposures, duplicated uploads, double charges or reminders sent after completion.
 - Payment status always matches Stripe or the coach's verification. Overdue cases are flagged correctly.
 - Rowan reports less time preparing calls, and clients rate the experience as encouraging.
-- Every Agents-console change shipped went through both approval gates, with an audit entry.
+- Every Agents-console change shipped had exactly one explicit super-admin approval, passed every server recheck, and has an audit entry.

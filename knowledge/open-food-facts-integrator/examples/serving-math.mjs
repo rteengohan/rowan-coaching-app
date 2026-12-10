@@ -13,16 +13,18 @@ export function kcalFor(food, { grams = null, servings = null }) {
   if (food.per100?.["energy-kj"] != null) return food.per100["energy-kj"] / 4.184 * grams / 100;
   return null;
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-const spread = load("3017624010701.json"), cola = load("5449000000996.json");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const spread = load("3017624010701.json"), cola = load("5449000000996.json"), spread36 = load("3017620422003-v3.6.json");
 const familyStew = { name: "Grandma's stew (manual)", per100: {}, perServing: {}, servingQuantity: null };  // fictional manual entry
 const log = [
   ["spread, 15 g", kcalFor(spread, { grams: 15 })],
   ["spread, 1 serving (no serving size on label)", kcalFor(spread, { servings: 1 })],
   ["cola, 1 can (330 ml, confirmed ≈ g)", kcalFor(cola, { servings: 1 })],
   ["family stew, 1 bowl (no nutrition known)", kcalFor(familyStew, { servings: 1 })],
+  ["v3.6 3017620422003, 75 g (expected 404.25)", kcalFor(spread36, { grams: 75 })],
+  ["v3.6 3017620422003, 1 serving (15 g set)", kcalFor(spread36, { servings: 1 })],
 ];
 let known = 0, unknown = 0;
-for (const [label, k] of log) { console.log(`${label}: ${k == null ? "unknown" : Math.round(k) + " kcal"}`); k == null ? unknown++ : (known += k); }
+for (const [label, k] of log) { console.log(`${label}: ${k == null ? "unknown" : (Math.round(k * 100) / 100) + " kcal"}`); k == null ? unknown++ : (known += k); }
 console.log(`Daily total: ≥ ${Math.round(known)} kcal, ${unknown} item(s) unknown`);
 }

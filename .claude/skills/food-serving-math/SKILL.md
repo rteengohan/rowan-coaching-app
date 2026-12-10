@@ -13,4 +13,9 @@ description: "Use for food logging calculations: OFF v3 nutriments, servings vs 
 - `serving_quantity_unit` may be `ml`. Treat 1 ml ≈ 1 g only after the client confirms.
 - A missing nutrient stays `null`. Daily totals show "≥ X kcal, N items unknown". Round only for display.
 - Store a nutrient snapshot with each log entry.
+- **v3.6 `nutrition` schema** (verified 2026-12-10): read `aggregated_set.nutrients.<n>.value` where `source` is `manufacturer` or `packaging`.
+  - Ignore `value_computed` as the declared value (for barcode 3017620422003: `value 539` vs `value_computed 533.3`).
+  - `source: "estimate"` (modifier `~`) is labelled "≈ estimate" and not counted in totals by default (Q16).
+  - The serving size can come from an `input_sets` entry with `per: "serving"` (`per_quantity`, `per_unit`).
+  - Reference check: 75 g × 539/100 = **404.25 kcal**.
 - Worked, runnable examples: `knowledge/open-food-facts-integrator/examples/`.

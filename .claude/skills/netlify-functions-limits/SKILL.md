@@ -20,5 +20,5 @@ What this means for us:
 - Claude proposals run in a background function.
 - Scheduled functions run only on published deploys and can't be invoked by URL.
 - Secrets get the Functions scope and are marked secret (secret scanning).
-- PRs get Deploy Previews at `deploy-preview-N--<site>.netlify.app`.
+- **Class deployment:** production deploys from `main` only. **Deploy Previews are turned off** (Project configuration › Developer settings › Continuous deployment › Branches and deploy contexts › Configure). The build runs tests before building.
 - This repo needs its **own** Netlify project. Never touch the owner's other class projects.

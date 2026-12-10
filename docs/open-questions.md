@@ -19,3 +19,4 @@
 | Q13 | Agent models: Hollis (payments) runs on Sonnet, with a mandatory Opus security review by Vera. Upgrade Hollis to Opus (higher API cost per task)? | Payments build quality and cost | Sonnet plus Vera's review |
 | Q14 | Basil (Open Food Facts) runs on Haiku, the cheapest and fastest model. Keep it, or move to Sonnet if the food work grows beyond barcode lookup? | Cost and quality | Haiku |
 | Q15 | Should the class demo's Agents page show Maren and the team's names and personalities to graders, or keep them developer-only? | Presentation | Developer-only, plus screenshots for Step 10 |
+| Q16 | Open Food Facts v3.6 marks some nutrient values as **estimates** (`~`, from ingredients). Show them labelled "≈ estimate" but leave them out of daily totals, or count them? | Food totals, client trust | Show them labelled, don't count them |

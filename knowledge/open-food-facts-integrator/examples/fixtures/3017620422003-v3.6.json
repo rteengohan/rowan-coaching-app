@@ -1,0 +1,323 @@
+{
+ "code": "3017620422003",
+ "errors": [],
+ "product": {
+  "code": "3017620422003",
+  "nutrition": {
+   "aggregated_set": {
+    "nutrients": {
+     "added-sugars": {
+      "source": "packaging",
+      "source_index": 2,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 52.13
+     },
+     "calcium": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 3,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.133763394
+     },
+     "carbohydrates": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 57.5
+     },
+     "energy-kcal": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kcal",
+      "value": 539,
+      "value_computed": 533.3
+     },
+     "energy-kj": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kJ",
+      "value": 2252,
+      "value_computed": 2227.9
+     },
+     "fat": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 30.9
+     },
+     "fiber": {
+      "source": "packaging",
+      "source_index": 2,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0
+     },
+     "proteins": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 6.3
+     },
+     "salt": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.107,
+      "value_computed": 0.107
+     },
+     "sugars": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 56.3
+     }
+    },
+    "per": "100g",
+    "preparation": "as_sold"
+   },
+   "input_sets": [
+    {
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 57.5,
+       "value_string": "57.5"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 539,
+       "value_computed": 533.3,
+       "value_string": "539"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 2252,
+       "value_computed": 2227.9,
+       "value_string": "2252"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 30.9,
+       "value_string": "30.9"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 6.3,
+       "value_string": "6.3"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0.107,
+       "value_computed": 0.107,
+       "value_string": "0.107"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 56.3,
+       "value_string": "56.3"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "manufacturer"
+    },
+    {
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 8.6,
+       "value_string": "8.6"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 80,
+       "value_computed": 79.4,
+       "value_string": "80"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 336,
+       "value_computed": 331.7,
+       "value_string": "336"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 4.6,
+       "value_string": "4.6"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 0.9,
+       "value_string": "0.9"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0.016,
+       "value_string": "0.016"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 8.4,
+       "value_string": "8.4"
+      }
+     },
+     "per": "serving",
+     "per_quantity": 15,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "manufacturer"
+    },
+    {
+     "last_updated_t": 1772535280,
+     "nutrients": {
+      "added-sugars": {
+       "unit": "g",
+       "value": 52.13,
+       "value_string": "52.13"
+      },
+      "carbohydrates": {
+       "unit": "g",
+       "value": 57.5,
+       "value_string": "57.5"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 539,
+       "value_computed": 533.3,
+       "value_string": "539"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 2252,
+       "value_computed": 2227.9,
+       "value_string": "2252"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 30.9,
+       "value_string": "30.9"
+      },
+      "fiber": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 6.3,
+       "value_string": "6.3"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0.107,
+       "value_computed": 0.107,
+       "value_string": "0.107"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 56.3,
+       "value_string": "56.3"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {
+      "added-sugars": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 52.26,
+       "value_string": "52.26"
+      },
+      "calcium": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.133763394,
+       "value_string": "0.133763394"
+      },
+      "carbohydrates": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 58.51448,
+       "value_string": "58.51448"
+      },
+      "energy-kcal": {
+       "modifier": "~",
+       "unit": "kcal",
+       "value": 521.3759,
+       "value_computed": 520.87557,
+       "value_string": "521.3759"
+      },
+      "energy-kj": {
+       "modifier": "~",
+       "unit": "kJ",
+       "value": 2180.045,
+       "value_computed": 2176.688035,
+       "value_string": "2180.045"
+      },
+      "fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 28.15355,
+       "value_string": "28.15355"
+      },
+      "fiber": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 3.67525,
+       "value_string": "3.67525"
+      },
+      "proteins": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 6.52845,
+       "value_string": "6.52845"
+      },
+      "salt": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.11378254,
+       "value_computed": 0.113545105,
+       "value_string": "0.11378254"
+      },
+      "sugars": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 57.36828,
+       "value_string": "57.36828"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "estimate",
+     "source_description": "Estimate from ingredients"
+    }
+   ]
+  },
+  "product_name": "Nutella"
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Product found",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

@@ -9,5 +9,5 @@ description: "Use whenever a credential, key, token or webhook secret is involve
 - Code reads secrets from `process.env` inside functions only. Browser code gets only public values (Supabase URL, anon/publishable key, Stripe publishable test key).
 - `.gitignore` covers `.env*`. Provide an `.env.example` with names only.
 - Logs redact `Authorization`, `x-api-key`, `Stripe-Signature` and email bodies.
-- The GitHub token for the Agents console is fine-grained, limited to this repo, with Contents and Pull requests permissions only.
+- The GitHub token for the Agents console is fine-grained, limited to this repo, with **Contents: write** only. The class flow needs no pull-request or Workflows permission.
 - A suspected leak means: stop, tell Rowan which secret to rotate, and never try to "clean up" history yourself.

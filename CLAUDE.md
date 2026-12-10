@@ -2,7 +2,13 @@
 
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
 - **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.
-- **Current stage:** Steps 7–9 done (2026-12-10): subagents, skills and knowledge folders. **No application code yet.** Next: Step 10 agent interviews.
+- **Current stage:** Steps 7–9 done, plus the Agents-console class-flow correction (2026-12-10). **No application code yet.** Next: Step 10 agent interviews.
+- **Agents console, required class flow** (the only flow; see `docs/agents-console-approval.md`):
+  1. Rowan signs in as the **single super admin**, sees the proposed diff, and **approves once**.
+  2. A server function rechecks authorization, allowed paths, the expected file version and rate limits.
+  3. It commits **directly to `main`**, and Netlify runs a **production deploy**.
+  4. **Netlify Deploy Previews are turned off** for the class deployment.
+  - There is no PR step and no second approval. Security checks and tests stay (the server rechecks, and tests run in the production build).
 - **Read first:** `docs/README.md` → `docs/product-spec.md` → `docs/coaching-workflow.md` → `docs/decisions.md` → `docs/open-questions.md` → `docs/agent-brains.md`.
 - **Privacy:** the raw product brief is private and must never be committed. Use fictional records only (reserved domains such as `example.com`). Keep client data, messages, payments, media and credentials out of code, docs, logs, screenshots and agent context. Rowan enters secrets in provider settings.
 - **Priority:** the weekly handoff (capture → coach review → next-call agenda → follow-up) must work end to end in a 90-second demo before anything else.
@@ -27,7 +33,7 @@ To talk to one agent directly, ask for it by ID or first name, for example "Use 
 - Every task whose dependencies are met starts **in the same wave, in parallel**, one subagent each.
 - Parallel tasks must own **disjoint files**. If two might touch the same file, sequence them, or give one `isolation: worktree`.
 - Each delegation prompt is **self-contained**, because subagents don't see this conversation. It states the goal, inputs, owned files, done-when check, the reviewer, and what is out of scope (see `knowledge/orchestrator/examples/delegation-prompt.md`).
-- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console) and Nell (deploy). Quinn (QA) closes each wave.
+- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console, class flow) and Nell (production-only deploys, Deploy Previews off). Quinn (QA) closes each wave.
 
 ### 3. Route the hand-offs
 Every agent ends with the **hand-off contract**:
@@ -64,6 +70,10 @@ Every change gets a reviewer **from a different specialty** before QA. Mandatory
 
 ### 5. Close the step
 Maren writes the step report (files, verification, status labels, decisions for Rowan), pushes to `main`, verifies the files on GitHub, and **stops at the stage boundary**.
+
+- **Peer review means reviewing the work, not a GitHub PR.** Team work during development is committed to `main` after review and tests.
+- Agents never change provider settings, spend money, create accounts or perform the live Agents-console change unless Rowan explicitly asks in that step.
+- **Commit messages:** don't add session-link trailers to new public commits. Never rewrite existing history.
 
 ## Maintaining the team
 - Tobin (`agent-builder`) owns `.claude/agents`, `.claude/skills` and `knowledge/`.

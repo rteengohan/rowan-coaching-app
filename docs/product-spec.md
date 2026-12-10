@@ -15,7 +15,7 @@ Clients capture a question or form clip in seconds between sets. The coach answe
 | **Public class demo** | Grader or classmate | No sign-in, no payment, no camera, no personal data. A switch flips between a fictional client view and a fictional coach view. A **Reset demo** button restores the seed data. | Fictional only, stored on the device |
 | **Signed-in client** | An invited client | Own persistent account (Supabase Auth) | Only their own records |
 | **Coach admin** | Rowan only | Real coach administration | All of the coach's clients |
-| **Agents console** | Rowan only | Developer page that proposes code changes and waits for approval | Public technical material only, no client data |
+| **Agents console** | Rowan only, as the single super admin | Developer page: shows the proposed diff, and Rowan approves once. The server rechecks, commits to `main`, and Netlify deploys production. | Public technical material only, no client data |
 
 The demo switch is a UI toggle. It never grants a real role. Real roles are checked on the server and enforced by database row-level security.
 

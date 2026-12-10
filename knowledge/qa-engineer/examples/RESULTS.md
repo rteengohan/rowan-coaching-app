@@ -9,42 +9,60 @@ TAP version 13
 # Subtest: per-100g math: 15 g of a 539 kcal/100g spread ≈ 80.85 kcal
 ok 1 - per-100g math: 15 g of a 539 kcal/100g spread ≈ 80.85 kcal
   ---
-  duration_ms: 1.701654
+  duration_ms: 1.952319
   type: 'test'
   ...
 # Subtest: missing serving size → unknown, never 0
 ok 2 - missing serving size → unknown, never 0
   ---
-  duration_ms: 0.27477
+  duration_ms: 0.217134
   type: 'test'
   ...
 # Subtest: serving_quantity used when present (330 ml can ≈ 145 kcal)
 ok 3 - serving_quantity used when present (330 ml can ≈ 145 kcal)
   ---
-  duration_ms: 0.1393
+  duration_ms: 0.149878
   type: 'test'
   ...
 # Subtest: not-found barcode normalizes to found:false
 ok 4 - not-found barcode normalizes to found:false
   ---
-  duration_ms: 0.629053
+  duration_ms: 0.53326
+  type: 'test'
+  ...
+# Subtest: v3.6 nutrition: 75 g of 3017620422003 = 404.25 kcal (matches Rowan's independent check)
+ok 5 - v3.6 nutrition: 75 g of 3017620422003 = 404.25 kcal (matches Rowan's independent check)
+  ---
+  duration_ms: 0.319678
+  type: 'test'
+  ...
+# Subtest: v3.6 uses declared value (539), not value_computed (533.3)
+ok 6 - v3.6 uses declared value (539), not value_computed (533.3)
+  ---
+  duration_ms: 0.16404
+  type: 'test'
+  ...
+# Subtest: v3.6 estimates are excluded from totals by default (Q16)
+ok 7 - v3.6 estimates are excluded from totals by default (Q16)
+  ---
+  duration_ms: 0.198564
   type: 'test'
   ...
 # Subtest: kJ fallback when kcal missing
-ok 5 - kJ fallback when kcal missing
+ok 8 - kJ fallback when kcal missing
   ---
-  duration_ms: 0.178416
+  duration_ms: 0.07126
   type: 'test'
   ...
-1..5
-# tests 5
+1..8
+# tests 8
 # suites 0
-# pass 5
+# pass 8
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 50.298107
+# duration_ms 50.613517
 ```
 
 ## Not run

@@ -1,6 +1,8 @@
 # Worked example (NOT DEPLOYED: there is no Netlify project for this repo yet). Values are illustrative.
+# Class deployment: production deploys from main only. Deploy Previews are turned off in the Netlify UI
+# (Branches and deploy contexts › Configure). That is set when the project is created, not in this file.
 [build]
-  command = "npm run build"
+  command = "npm test && npm run build"   # failing tests fail the production deploy; the previous deploy stays live
   publish = "dist"
   functions = "netlify/functions"
 

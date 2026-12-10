@@ -17,6 +17,22 @@ The class's API directory (https://mcp-api.netlify.app/) is the course's catalog
   - Not found → **HTTP 404** `{status:"failure", result:{id:"product_not_found"}, errors:[…]}`.
   - Barcodes are normalized (`0000000000017` → `00000017`).
 
+## v3.6 `nutrition` schema: two separate live checks of barcode 3017620422003
+
+| | Who ran it | When | Request | Result |
+|---|---|---|---|---|
+| **A** | **Rowan**, independently, outside this workspace (reported to the team, not reproduced from that check) | 2026-12-10 (as reported) | `https://world.openfoodfacts.org/api/v3.6/product/3017620422003?fields=code,product_name,nutrition` | Nutella, manufacturer energy **539 kcal/100 g**, so **404.25 kcal for 75 g** |
+| **B** | **This agent session**, through a web-scraping service (this container's network blocks openfoodfacts.org) | 2026-12-10 | the same URL | HTTP 200, `status: "success"`, `result.id: "product_found"`. Product keys are `code`, `nutrition` and `product_name`. A trimmed copy is saved as `knowledge/open-food-facts-integrator/examples/fixtures/3017620422003-v3.6.json`. |
+
+What check B shows about the v3.6 shape:
+- `nutrition.aggregated_set` has `per: "100g"` and `preparation: "as_sold"`. Each `nutrients.<name>` is `{ value, unit, source, source_per, source_index, value_computed?, modifier? }`.
+  - `energy-kcal`: `value 539`, `source "manufacturer"`, `value_computed 533.3`. **Use `value`**, because `value_computed` is OFF's recalculation, not the label.
+  - Manufacturer values for protein 6.3, carbs 57.5, fat 30.9, sugars 56.3 and salt 0.107 g per 100 g. Fiber comes from `packaging`.
+- `nutrition.input_sets` holds 4 sets: manufacturer per 100 g, manufacturer **per serving (15 g → 80 kcal)**, packaging per 100 g, and an **estimate** from ingredients (`source: "estimate"`, `modifier "~"`, 521 kcal).
+  - Many micronutrients in the aggregated set are estimates too. Label estimates, and by default don't count them in totals (Q16).
+- 75 g × 539 / 100 = **404.25 kcal** matches check A (the runnable test is in `knowledge/qa-engineer/examples/serving-math.test.mjs`).
+- Our earlier v3 checks used `/api/v3/` with the flat `nutriments` object (barcodes 3017624010701 and 5449000000996). Both shapes are supported by the example normalizer.
+
 ## Rules we must follow
 
 | Rule | Source |
