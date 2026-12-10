@@ -1,0 +1,81 @@
+# Rowan Coaching: Netlify configuration (class deployment).
+#
+# STATUS: no Netlify project exists yet (Sandbox/Test config only). Rowan approves
+# creating this repo's OWN project; never reuse the owner's other projects.
+#
+# Deploy policy (D21, CLAUDE.md):
+#   - Production deploys come from `main` only.
+#   - Deploy Previews and branch deploys are turned OFF in the Netlify UI when the
+#     project is provisioned: Project configuration > Developer settings >
+#     Continuous deployment > Branches and deploy contexts > Configure.
+#     This cannot be set in this file; it is a UI step Rowan approves.
+#   - The build runs tests first, so a failing test fails the deploy and the
+#     previous production deploy stays live (rollback: Netlify "Publish deploy").
+#
+# Secrets are NEVER in this file. Rowan enters them in Netlify settings (names in README).
+
+[build]
+  command = "npm test && npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  # The Agents console reads these at runtime (agent model fields, content file D26).
+  included_files = [".claude/agents/**", ".claude/skills/**", "knowledge/**", "content/**"]
+
+# ---------------------------------------------------------------------------
+# Security headers. Netlify applies ALL matching header rules; more specific
+# rules below add Cache-Control only.
+# CSP notes:
+#   - connect-src: Supabase REST/Auth/Realtime (https + wss).
+#   - Google OAuth and Stripe Checkout are full-page redirects (navigations),
+#     which CSP connect/script/frame rules do not govern, so they are not
+#     listed as sources. form-action is limited to self for the same reason.
+#   - img-src/media-src allow blob: and data: for local capture previews.
+#   - style-src 'unsafe-inline' is for React inline style attributes only;
+#     scripts stay 'self' (no inline or eval).
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=()"
+
+# The service worker and manifest must always revalidate so updates ship.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json"
+
+# Vite emits content-hashed files under /assets.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ---------------------------------------------------------------------------
+# Redirects. Netlify evaluates top to bottom, first match wins, so the SPA
+# fallback is LAST. Files that exist in dist (including /guide/index.html) are
+# served before non-forced redirects. Functions use v2 `config.path` (/api/...)
+# or /.netlify/functions/<name>; there is deliberately NO rule that rewrites
+# /api/*. VERIFY on the first real deploy that /api/<fn> is not swallowed by the
+# fallback (Needs account: cannot be tested without a Netlify project).
+# ---------------------------------------------------------------------------
+[[redirects]]
+  from = "/guide"
+  to = "/guide/"
+  status = 301
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
