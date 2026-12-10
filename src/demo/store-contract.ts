@@ -76,7 +76,7 @@ export interface DemoStore {
   flagForCall(itemId: Uuid, note?: string): Promise<CoachAction>;
 
   /** Add a follow-up. Idempotent when the caller supplies the same `id`. */
-  addFollowUp(followUp: Omit<FollowUp, "status" | "createdAt" | "completedAt"> & { id?: Uuid }): Promise<FollowUp>;
+  addFollowUp(followUp: Omit<FollowUp, "id" | "status" | "createdAt" | "completedAt"> & { id?: Uuid }): Promise<FollowUp>;
 
   /** Mark a follow-up done. Completing twice is a no-op. */
   completeFollowUp(id: Uuid): Promise<FollowUp>;

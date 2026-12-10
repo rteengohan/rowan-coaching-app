@@ -5,115 +5,22 @@
  * -> Send now. The draft is saved first under a client UUID, then shared, so a retry never
  * duplicates the item (D7). The Client/Coach switch is a demo VIEW, never authorization.
  *
- * This file also exports three small helpers shared by the other demo pages and the shell:
- * `useAsyncAction`, `ActionError` and `newId`. Ines may move them to a shared module.
+ * Shared helpers (`useAsyncAction`, `ActionError`, `ViewSwitchNote`, `newId`) were moved to
+ * src/app/demo-helpers.tsx during Wave 1 integration (Ines).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Card, Field, ProgressRing, Sheet } from "../../ui/index.ts";
 import { CaptureSheet } from "../../capture/CaptureSheet.tsx";
 import type { CaptureAttachment } from "../../capture/CaptureSheet.tsx";
 import { MediaPreview } from "../../capture/MediaPreview.tsx";
+import { ActionError, ViewSwitchNote, newId, useAsyncAction } from "../../app/demo-helpers.tsx";
 import { DEMO_CLIENT_ID, seedWeek } from "../../demo/seed.ts";
 import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
 import { todayActions } from "../../domain/handoff.ts";
 import type { CaptureItem, Exercise, IsoDate, ShareMode, WorkoutLog } from "../../domain/types.ts";
 import { copy, dateIn, describeItem, formatDay, formatInstant, kindWord, partOfDay, zoneName } from "../../copy/strings.ts";
-
-/* ---------- shared helpers ---------- */
-
-/** A fresh UUID. Falls back when `crypto.randomUUID` is missing (older Safari, insecure origin). */
-export function newId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-export interface AsyncAction {
-  busy: boolean;
-  error: string | null;
-  /** Runs `fn`. Resolves true on success, false on failure (and sets `error` to `failMessage`). */
-  run(fn: () => Promise<void>, failMessage?: string): Promise<boolean>;
-  /** Re-runs the last `fn` passed to `run`. */
-  retry(): Promise<boolean>;
-  clearError(): void;
-}
-
-/** Busy, error and retry state for one async action. Safe if the component unmounts mid-flight. */
-export function useAsyncAction(): AsyncAction {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(true);
-  const last = useRef<{ fn: () => Promise<void>; failMessage: string } | null>(null);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  const run = useCallback(async (fn: () => Promise<void>, failMessage: string = copy.errors.generic) => {
-    last.current = { fn, failMessage };
-    setBusy(true);
-    setError(null);
-    try {
-      await fn();
-      return true;
-    } catch {
-      if (mounted.current) setError(failMessage);
-      return false;
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }, []);
-
-  const retry = useCallback(async () => {
-    const previous = last.current;
-    if (!previous) return false;
-    return run(previous.fn, previous.failMessage);
-  }, [run]);
-
-  const clearError = useCallback(() => setError(null), []);
-
-  return { busy, error, run, retry, clearError };
-}
-
-export function ActionError(p: { message: string | null; onRetry(): void; busy: boolean }) {
-  if (!p.message) return null;
-  return (
-    <div role="alert" className="inline-error stack">
-      <p>{p.message}</p>
-      <Button type="button" variant="secondary" onClick={p.onRetry} disabled={p.busy}>
-        {copy.errors.retry}
-      </Button>
-    </div>
-  );
-}
-
-/** A gentle "you're in the other demo view" note with one button. Demo view, not security. */
-export function ViewSwitchNote(p: { title: string; body: string; buttonLabel: string; onSwitch(): Promise<void> }) {
-  const action = useAsyncAction();
-  return (
-    <Card title={p.title} className="stack">
-      <p>{p.body}</p>
-      <Button
-        type="button"
-        variant="primary"
-        disabled={action.busy}
-        onClick={() => void action.run(p.onSwitch, copy.demoBar.switchFailed)}
-      >
-        {p.buttonLabel}
-      </Button>
-      <ActionError message={action.error} onRetry={() => void action.retry()} busy={action.busy} />
-    </Card>
-  );
-}
 
 /* ---------- challenge progress ---------- */
 
@@ -226,6 +133,13 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
   const action = useAsyncAction();
   const shared = useRef(false);
   const lastOutcome = useRef<ReviewOutcome>("send_now");
+  const root = useRef<HTMLDivElement>(null);
+
+  // The capture step's button disappears when this step replaces it, so move focus here
+  // to keep keyboard and screen-reader users inside the open dialog.
+  useEffect(() => {
+    root.current?.focus({ preventScroll: true });
+  }, []);
 
   /** Save the draft under the client UUID first, then share. Safe to call again after a failure. */
   function persist(outcome: ReviewOutcome) {
@@ -251,7 +165,7 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
   }
 
   return (
-    <div className="stack">
+    <div className="stack" ref={root} tabIndex={-1}>
       <MediaPreview mediaRef={attachment.mediaRef} kind={attachment.kind} label={attachment.name} />
       {attachment.isSample ? <p className="muted">{copy.capture.sampleNotice}</p> : null}
       <Field label={copy.capture.noteLabel} hint={copy.capture.noteHint}>
@@ -408,9 +322,16 @@ export function Today() {
   const actions = todayActions(state);
   const actionCount = actions.replies.length + actions.followUps.length + actions.flagged.length;
 
+  // One Sheet (one <dialog>) for the whole capture flow: step 1 shows Juno's inline
+  // CaptureSheet, step 2 swaps the same dialog's content to the review (Wave 1 integration).
   function handleAttach(attachment: CaptureAttachment) {
-    setCaptureOpen(false);
     setPending({ attachment, draftId: newId() });
+    setCaptureOpen(false);
+  }
+
+  function closeCapture() {
+    setCaptureOpen(false);
+    setPending(null);
   }
 
   function handleDone(outcome: ReviewOutcome) {
@@ -565,10 +486,16 @@ export function Today() {
         )}
       </Card>
 
-      <CaptureSheet open={captureOpen} onClose={() => setCaptureOpen(false)} onAttach={handleAttach} />
-
-      <Sheet open={pending !== null} onClose={() => setPending(null)} title={copy.capture.title}>
-        {pending ? <ReviewBody key={pending.draftId} pending={pending} store={store} onDone={handleDone} /> : null}
+      <Sheet
+        open={captureOpen || pending !== null}
+        onClose={closeCapture}
+        title={pending ? copy.capture.title : copy.capture.pickTitle}
+      >
+        {pending ? (
+          <ReviewBody key={pending.draftId} pending={pending} store={store} onDone={handleDone} />
+        ) : (
+          <CaptureSheet open={captureOpen} onClose={closeCapture} onAttach={handleAttach} />
+        )}
       </Sheet>
     </div>
   );

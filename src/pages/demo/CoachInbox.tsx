@@ -14,7 +14,7 @@ import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
 import { coachVisibleItems } from "../../domain/handoff.ts";
 import type { CaptureItem } from "../../domain/types.ts";
 import { copy, formatInstant, kindWord } from "../../copy/strings.ts";
-import { ActionError, ViewSwitchNote, newId, useAsyncAction } from "./Today.tsx";
+import { ActionError, ViewSwitchNote, newId, useAsyncAction } from "../../app/demo-helpers.tsx";
 
 function InboxItem(p: { item: CaptureItem; state: DemoState; store: DemoStore }) {
   const { item, state, store } = p;

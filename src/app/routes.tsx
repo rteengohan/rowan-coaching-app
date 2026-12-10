@@ -1,12 +1,18 @@
 import type { ReactNode } from "react";
-import { Navigate, Outlet, type RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
+import { Shell } from "./Shell.tsx";
+import { Home } from "../pages/Home.tsx";
+import { Today as DemoToday } from "../pages/demo/Today.tsx";
+import { CoachInbox as DemoInbox } from "../pages/demo/CoachInbox.tsx";
+import { Agenda as DemoAgenda } from "../pages/demo/Agenda.tsx";
+import { Install } from "../pages/Install.tsx";
 
 /*
  * Route table (Wave 0 scaffold, owner: Ines).
  *
  * To wire a real page later, change ONLY its binding below, for example:
- *   const Home = stub("Rowan Coaching");          // before
- *   import Home from "../pages/Home.tsx";         // after (move it up to the imports)
+ *   const Team = stub("Team");                    // before
+ *   import { Team } from "../pages/Team.tsx";     // after (named export, in the imports)
  * The `routes` array at the bottom never needs to change for that.
  *
  * Protected routes (/app/*, /agents) are wrapped in `RequireAuth`. Until Odile's real
@@ -16,11 +22,12 @@ import { Navigate, Outlet, type RouteObject } from "react-router-dom";
 
 function stub(title: string, note?: string) {
   function StubPage() {
+    // The Shell provides <main>; stubs render a page section only.
     return (
-      <main>
+      <div className="page stack">
         <h1>{title}</h1>
         {note ? <p>{note}</p> : null}
-      </main>
+      </div>
     );
   }
   StubPage.displayName = `Stub(${title})`;
@@ -28,17 +35,10 @@ function stub(title: string, note?: string) {
 }
 
 /* ---- Page bindings: swap each line for an import when the real page exists ---- */
-const Shell = function StubShell() {
-  return <Outlet />;
-};
-const Home = stub("Rowan Coaching", "Public demo with fictional data only.");
-const DemoToday = stub("Demo: Today");
-const DemoInbox = stub("Demo: Coach inbox");
-const DemoAgenda = stub("Demo: Call agenda");
+// Wave 1 pages are wired through the imports at the top of this file.
 const HowItWorks = stub("How it works");
 const Resources = stub("Resources");
 const Team = stub("Team");
-const Install = stub("Install the app");
 const SignIn = stub("Sign in", "Needs account");
 const SignUp = stub("Create account", "Needs account");
 const Recover = stub("Recover password", "Needs account");
@@ -51,10 +51,10 @@ const NotFound = stub("Page not found", "Check the address, or go back to the st
 function RequireAuth({ children }: { children?: ReactNode }) {
   void children; // never rendered: fail closed
   return (
-    <main role="alert" data-testid="auth-denied">
+    <div className="page stack" role="alert" data-testid="auth-denied">
       <h1>Sign-in required (Needs account)</h1>
       <p>This area needs a signed-in account. The public demo works without one.</p>
-    </main>
+    </div>
   );
 }
 /* ---- End of page bindings ---- */

@@ -11,7 +11,7 @@ import type { DemoStore } from "../../demo/store-contract.ts";
 import { agendaItems } from "../../domain/handoff.ts";
 import type { FollowUp } from "../../domain/types.ts";
 import { copy, describeItem, formatInstant, zoneName } from "../../copy/strings.ts";
-import { ActionError, useAsyncAction } from "./Today.tsx";
+import { ActionError, useAsyncAction } from "../../app/demo-helpers.tsx";
 
 function FollowUpRow(p: { followUp: FollowUp; store: DemoStore }) {
   const { followUp, store } = p;

@@ -11,7 +11,8 @@ import { clearMedia } from "../capture/media-store.ts";
 import { useDemo } from "../demo/useDemo.ts";
 import type { DemoRole } from "../demo/store-contract.ts";
 import { copy } from "../copy/strings.ts";
-import { ActionError, useAsyncAction } from "../pages/demo/Today.tsx";
+import { ActionError, useAsyncAction } from "./demo-helpers.tsx";
+import { SW_UPDATE_EVENT, type SwUpdateDetail } from "../pwa/register.ts";
 
 const REPO_URL = "https://github.com/rteengohan/rowan-coaching-app";
 
@@ -52,6 +53,17 @@ export function Shell() {
   const reset = useAsyncAction();
   const [resetOpen, setResetOpen] = useState(false);
   const [resetNotice, setResetNotice] = useState("");
+  const [swUpdate, setSwUpdate] = useState<SwUpdateDetail | null>(null);
+
+  // Kai's register.ts announces a waiting service worker; offer a reload (Wave 1 integration).
+  useEffect(() => {
+    const onUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<SwUpdateDetail>).detail;
+      if (detail && typeof detail.apply === "function") setSwUpdate(detail);
+    };
+    window.addEventListener(SW_UPDATE_EVENT, onUpdate);
+    return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
+  }, []);
 
   // Move focus to the page on route change so keyboard and screen-reader users start at the top.
   useEffect(() => {
@@ -91,6 +103,18 @@ export function Shell() {
       <a className="skip-link" href="#main">
         {copy.skipLink}
       </a>
+
+      {swUpdate ? (
+        <div className="sw-update notice cluster" role="status" data-testid="sw-update">
+          <p>{copy.swUpdate.message}</p>
+          <Button type="button" variant="primary" data-testid="sw-update-reload" onClick={() => swUpdate.apply()}>
+            {copy.swUpdate.reload}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setSwUpdate(null)}>
+            {copy.swUpdate.dismiss}
+          </Button>
+        </div>
+      ) : null}
 
       <header className="app-header">
         <div className="app-header__inner cluster">

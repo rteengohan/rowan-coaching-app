@@ -183,7 +183,7 @@ export function applyFlagForCall(
 
 export function applyAddFollowUp(
   s: DemoState,
-  input: Omit<FollowUp, "status" | "createdAt" | "completedAt"> & { id?: Uuid },
+  input: Omit<FollowUp, "id" | "status" | "createdAt" | "completedAt"> & { id?: Uuid },
   newId: Uuid,
   now: IsoUtc,
 ): Transition<FollowUp> {

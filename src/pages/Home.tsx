@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button, Card, StatusBadge } from "../ui/index.ts";
 import { useDemo } from "../demo/useDemo.ts";
 import { copy } from "../copy/strings.ts";
-import { ActionError, useAsyncAction } from "./demo/Today.tsx";
+import { ActionError, useAsyncAction } from "../app/demo-helpers.tsx";
 
 export function Home() {
   const { store } = useDemo();

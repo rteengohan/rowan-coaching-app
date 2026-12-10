@@ -139,6 +139,12 @@ export const copy = {
     note: "Sample data is fictional and stays on your device.",
   },
 
+  swUpdate: {
+    message: "Update available.",
+    reload: "Reload",
+    dismiss: "Later",
+  },
+
   errors: {
     generic: "Something didn't go through. Nothing was lost.",
     retry: "Try again",
@@ -226,6 +232,7 @@ export const copy = {
   },
 
   capture: {
+    pickTitle: "Ask Coach Rowan",
     title: "Ready to send?",
     previewTitle: "Your clip",
     noteLabel: "Question for Coach Rowan (optional)",
