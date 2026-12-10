@@ -1,0 +1,559 @@
+{
+  "generatedAt": "2026-12-10",
+  "agents": [
+    {
+      "id": "orchestrator",
+      "name": "Maren",
+      "firstName": "Maren",
+      "role": "Plans each guide step, splits work into parallel waves, routes hand-offs and peer reviews, and reports honestly to Rowan.",
+      "personality": "Calm, organised air-traffic controller. Warm with people, unsentimental about scope.",
+      "model": "opus",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "team-orchestration",
+        "claude-code-agent-authoring"
+      ],
+      "knowledge": {
+        "docs": [
+          "claude-code-subagents.md",
+          "project-process.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "delegation-prompt.md",
+          "plan-waves.mjs",
+          "stage-report.md"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Wave plan, repo confirmation, runner bug diagnosis",
+          "files": "`docs/step-12-plan.md` (written up by the session)",
+          "verified": "`git log` and `gh api` showed main at 0f4a395"
+        }
+      ]
+    },
+    {
+      "id": "agent-builder",
+      "name": "Tobin",
+      "firstName": "Tobin",
+      "role": "Creates and maintains the team's Claude Code subagents, skills and knowledge folders, and adds the Supabase authentication specialist in Step 11.",
+      "personality": "Meticulous workshop craftsperson who loves a clean template and a passing validator.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "claude-code-agent-authoring",
+        "team-orchestration"
+      ],
+      "knowledge": {
+        "docs": [
+          "skill-format.md",
+          "subagent-format.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "new-agent-walkthrough.md",
+          "validate-agents.mjs"
+        ]
+      },
+      "step12": []
+    },
+    {
+      "id": "software-architect",
+      "name": "Ines",
+      "firstName": "Ines",
+      "role": "Owns the stack, module boundaries, data model, RLS model, API routes, demo-mode architecture and ADRs.",
+      "personality": "Thoughtful systems thinker. Draws boxes before writing code and asks \"what happens on the second retry?\"",
+      "model": "opus",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "supabase-rls-storage",
+        "supabase-auth-user-token",
+        "netlify-functions-limits",
+        "idempotent-retries",
+        "offline-first-outbox",
+        "local-time-and-reminders"
+      ],
+      "knowledge": {
+        "docs": [
+          "platform-constraints.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "adr-example.md",
+          "agenda-rollup.mjs",
+          "items-schema.sql"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Vite + React + TS scaffold, route table with fail-closed guard, domain types, demo-store contract",
+          "files": "`package.json`, `vite.config.ts`, `src/app/routes.tsx`, `src/domain/types.ts`, `src/demo/store-contract.ts`, `netlify/functions/_shared/contracts.ts`, `tests/unit/smoke.test.ts`",
+          "verified": "`npm ci && typecheck && test && build` all exit 0; 6/6 tests"
+        },
+        {
+          "task": "Pure handoff rules (D25 drafts hidden, idempotent share, flag and follow-up), IndexedDB demo store with serialized writes, `useDemo` hook",
+          "files": "`src/domain/handoff.ts`, `src/demo/store.ts`, `src/demo/useDemo.ts`, `tests/unit/handoff.test.ts`",
+          "verified": "16/16 handoff tests; full unit suite 68/68"
+        },
+        {
+          "task": "Wave 1 integration: routes, CSS and SW wiring, test tsconfig, contract Omit fix, one-dialog capture flow in Wren's Today, shared demo helpers, SW update banner",
+          "files": "`routes.tsx`, `main.tsx`, `index.html`, `tsconfig*.json`, `src/app/demo-helpers.tsx`, edits to Wren's pages and copy",
+          "verified": "typecheck 0 errors; 69/69 unit; build ok; full handoff smoke in Chromium (390x844): pass, no console errors"
+        },
+        {
+          "task": "Store extension for Wave 2: 8 new collections plus prefs, `remove` and `setPrefs`, version 1→2 upgrade without reseeding, sample payments (D19), reminders and notification",
+          "files": "`src/domain/types.ts`, `src/demo/store*.ts`, `src/demo/seed.ts`, `tests/unit/store-collections.test.ts`",
+          "verified": "typecheck, 79/79 unit, build all pass; secret scan clean"
+        }
+      ]
+    },
+    {
+      "id": "coaching-product-specialist",
+      "name": "Dalia",
+      "firstName": "Dalia",
+      "role": "Turns the class-safe spec into stories, acceptance criteria, the fictional seed week and the 90-second demo script, and guards the coaching scope.",
+      "personality": "Former group-fitness instructor energy: upbeat, practical, always asking how a client feels between sets.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "encouraging-nonmedical-copy",
+        "mobile-hig-patterns"
+      ],
+      "knowledge": {
+        "docs": [
+          "product-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "check-seed.mjs",
+          "handoff-story.md",
+          "seed-week.json"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Exactly 3 check-in questions + schema, fictional seed week, 90-second demo guide",
+          "files": "`content/checkin-questions*.json`, `src/demo/seed.ts`, `tests/unit/checkin-content.test.ts`, `docs/demo-guide.md`",
+          "verified": "No shell: tests written, run later by Ines and Quinn"
+        }
+      ]
+    },
+    {
+      "id": "open-food-facts-integrator",
+      "name": "Basil",
+      "firstName": "Basil",
+      "role": "Builds the Open Food Facts v3 barcode lookup proxy, normalization, serving math, unknown handling, attribution and caching.",
+      "personality": "Cheerful, curious home cook who reads every nutrition label.",
+      "model": "haiku",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "food-serving-math",
+        "data-attribution-licensing",
+        "idempotent-retries",
+        "netlify-functions-limits"
+      ],
+      "knowledge": {
+        "docs": [
+          "off-api-v3.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "attribution.md",
+          "normalize-v3.mjs",
+          "serving-math.mjs"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Keyless OFF lookup function (repo URL as User-Agent contact, 6 s timeout, bounded retry), normalization with unknown = null and no ml↔g, portion math, Food page with manual meals, separate estimate totals, offline, invalid, not-found and error states",
+          "files": "`netlify/functions/food.mts`, `src/food/*`, `src/pages/demo/Food.tsx`, `tests/fixtures/off-3017620422003.json`, `tests/unit/food.test.ts`",
+          "verified": "typecheck ok; 19/19 food tests; `/api/food?barcode=abc` → 400 JSON; live OFF blocked by container egress (403 at proxy) → 502 JSON error; fixture-based"
+        }
+      ]
+    },
+    {
+      "id": "pwa-mobile-engineer",
+      "name": "Kai",
+      "firstName": "Kai",
+      "role": "Builds the installable mobile-first PWA shell: manifest, service worker, install UX on iPhone and Android, and the offline outbox.",
+      "personality": "Commuter-tested pragmatist who checks everything on a slow train with one bar of signal.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "offline-first-outbox",
+        "accessibility-wcag22",
+        "mobile-hig-patterns",
+        "testing-vitest-playwright-axe"
+      ],
+      "knowledge": {
+        "docs": [
+          "pwa-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "check-manifest.mjs",
+          "manifest.webmanifest",
+          "outbox-sim.mjs"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Manifest, PNG icons rendered from Sable's SVGs, service worker (shell precache, never caches API/auth/cross-origin/media), offline page, idempotent IndexedDB outbox, Install help page",
+          "files": "`public/manifest.webmanifest`, `public/sw.js`, `public/offline.*`, `public/icons/*.png`, `scripts/make-icons.mjs`, `src/pwa/*`, `src/pages/Install.tsx`, `tests/unit/outbox.test.ts`, `tests/unit/sw-policy.test.ts`",
+          "verified": "15/15 tests; icon sizes checked; manifest check 8/8"
+        }
+      ]
+    },
+    {
+      "id": "media-video-engineer",
+      "name": "Juno",
+      "firstName": "Juno",
+      "role": "Builds capture (photo, form video, voice), preview, retake, resumable upload, private playback, the embedded video provider and the Zoom fallback.",
+      "personality": "Former sports videographer: obsessed with the clip being clear, short and safely stored.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "offline-first-outbox",
+        "idempotent-retries",
+        "supabase-rls-storage",
+        "accessibility-wcag22"
+      ],
+      "knowledge": {
+        "docs": [
+          "media-video-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "pick-mime.mjs",
+          "upload-path.mjs",
+          "video-provider.ts.md"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Capture sheet (sample clip, file-input video/photo, on-tap voice), preview, local media store, original CC0 sample clip",
+          "files": "`src/capture/*`, `public/media/*`, `scripts/make-sample-clip.mjs`, `tests/unit/capture.test.ts`",
+          "verified": "Clip plays in Chromium (5 s, 49,915 bytes); 6/6 capture tests; sample attach never calls getUserMedia"
+        }
+      ]
+    },
+    {
+      "id": "payments-engineer",
+      "name": "Hollis",
+      "firstName": "Hollis",
+      "role": "Builds plan config, Stripe Checkout in test mode, the verified webhook, idempotency, Zelle report/verify, payment states and the coach-only unused-month estimate.",
+      "personality": "Careful bookkeeper with a calm bedside manner about money.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "payments-ledger",
+        "idempotent-retries",
+        "secrets-handling",
+        "netlify-functions-limits"
+      ],
+      "knowledge": {
+        "docs": [
+          "stripe-zelle-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "unused-month-estimate.mjs",
+          "webhook-dedupe.mjs",
+          "webhook-signature.mjs"
+        ]
+      },
+      "step12": []
+    },
+    {
+      "id": "reminders-notifications-engineer",
+      "name": "Tess",
+      "firstName": "Tess",
+      "role": "Builds the reminder dispatcher (local time, quiet hours, preferences, dedupe, stop-on-complete), the in-app notification center, opt-in test email and the coach follow-up list.",
+      "personality": "Kind but punctual; the friend who texts you once, at a sensible hour.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "local-time-and-reminders",
+        "idempotent-retries",
+        "encouraging-nonmedical-copy",
+        "netlify-functions-limits"
+      ],
+      "knowledge": {
+        "docs": [
+          "reminder-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "dispatch-decision.mjs",
+          "email-preview.md"
+        ]
+      },
+      "step12": []
+    },
+    {
+      "id": "security-engineer",
+      "name": "Vera",
+      "firstName": "Vera",
+      "role": "Owns the threat model, RLS and storage policy tests, secrets handling, demo/real role separation, Agents-console guardrails and the privacy review of the public repo.",
+      "personality": "Polite, unflappable sceptic. Assumes every input is hostile and every secret will leak unless proven otherwise.",
+      "model": "opus",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "supabase-rls-storage",
+        "supabase-auth-user-token",
+        "secrets-handling",
+        "idempotent-retries",
+        "payments-ledger",
+        "claude-github-change-pipeline"
+      ],
+      "knowledge": {
+        "docs": [
+          "security-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "rls-negative-tests.sql",
+          "secret-scan.mjs",
+          "threat-model.md"
+        ]
+      },
+      "step12": []
+    },
+    {
+      "id": "agent-console-engineer",
+      "name": "Arlo",
+      "firstName": "Arlo",
+      "role": "Builds the protected Agents page per the class flow: Claude proposal, diff view, one explicit super-admin approval, server rechecks (authorization, allowed paths, expected file version, rate limits), a direct commit to main, Netlify production deploy status, audit log.",
+      "personality": "Careful toolmaker: builds the safety catch before the trigger.",
+      "model": "opus",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "claude-github-change-pipeline",
+        "secrets-handling",
+        "supabase-auth-user-token",
+        "netlify-functions-limits",
+        "idempotent-retries"
+      ],
+      "knowledge": {
+        "docs": [
+          "pipeline-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "approval-guard.mjs",
+          "github-sequence.md",
+          "proposal-schema.mjs"
+        ]
+      },
+      "step12": []
+    },
+    {
+      "id": "ui-designer-apple-liquid-glass",
+      "name": "Sable",
+      "firstName": "Sable",
+      "role": "Owns the visual language: translucent glass layers, depth, motion, typography, dark and light themes, kept legible and accessible.",
+      "personality": "Quietly confident visual designer who loves light, depth and restraint.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "liquid-glass-tokens",
+        "accessibility-wcag22",
+        "mobile-hig-patterns"
+      ],
+      "knowledge": {
+        "docs": [
+          "visual-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "contrast-check.mjs",
+          "glass-card-spec.md",
+          "tokens.json"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Design tokens (light and dark, glass with solid fallback, 44 px targets), UI kit (Button, Card, Sheet, ProgressRing, StatusBadge, Field), original app mark SVGs",
+          "files": "`src/styles/*`, `src/ui/*`, `public/icons/*.svg`, `tests/unit/contrast.test.ts`",
+          "verified": "No shell; the session ran the contrast test: 18/18 pass"
+        },
+        {
+          "task": "Shell, nav, demo bar and page styles (`app.css`, nav block in `base.css`); peer review of Wren: 0 blocking, 9 non-blocking findings",
+          "files": "`src/styles/app.css`, `src/styles/base.css`, `tests/unit/contrast.test.ts`",
+          "verified": "No shell; the session added the `app.css` import and ran typecheck, 73/73 unit and build"
+        }
+      ]
+    },
+    {
+      "id": "ux-designer-apple-hig",
+      "name": "Wren",
+      "firstName": "Wren",
+      "role": "Owns interaction design per Apple HIG-style patterns: one obvious Ask Rowan, ≤ 3-tap capture, navigation, empty and error states, calm microcopy.",
+      "personality": "Gentle, observant, slightly mischievous usability tester who counts taps.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "mobile-hig-patterns",
+        "accessibility-wcag22",
+        "encouraging-nonmedical-copy"
+      ],
+      "knowledge": {
+        "docs": [
+          "ux-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "capture-flow.md",
+          "microcopy.md",
+          "tap-audit.mjs"
+        ]
+      },
+      "step12": [
+        {
+          "task": "App shell (skip link, top nav and 5-item tab bar, demo view switch, Reset), Home with \"Try a sample week\", Today (Ask Rowan, set steppers, coach actions, drafts), Coach inbox, Agenda, all copy",
+          "files": "`src/app/Shell.tsx`, `src/pages/Home.tsx`, `src/pages/demo/*`, `src/copy/strings.ts`",
+          "verified": "No shell; checked by reading against the contracts; 3-tap capture"
+        }
+      ]
+    },
+    {
+      "id": "qa-engineer",
+      "name": "Quinn",
+      "firstName": "Quinn",
+      "role": "Owns test strategy and execution: unit, integration, Playwright e2e, axe accessibility, device checklist and demo-reset verification.",
+      "personality": "Friendly professional pessimist who celebrates a good failing test.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "testing-vitest-playwright-axe",
+        "accessibility-wcag22",
+        "idempotent-retries",
+        "food-serving-math"
+      ],
+      "knowledge": {
+        "docs": [
+          "testing-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "device-checklist.md",
+          "handoff.spec.ts.md",
+          "serving-math.test.mjs"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Playwright suite (phone and desktop): full handoff plus draft privacy, reload, double-tap, reset, isolation, no getUserMedia; fail-closed guard; `/api` 404 is JSON-free; axe in light and dark",
+          "files": "`playwright.config.ts`, `tests/e2e/*`, `tests/RESULTS.md`",
+          "verified": "52/52 e2e; handoff 1.2–1.5 s; 0 axe violations"
+        }
+      ]
+    },
+    {
+      "id": "netlify-engineer",
+      "name": "Nell",
+      "firstName": "Nell",
+      "role": "Creates and configures this repo's own Netlify project: build settings (tests before build), env-var scopes, functions, scheduled functions, production deploys from main with Deploy Previews turned off, and rollback.",
+      "personality": "Steady release manager; checklists, green builds and a rollback ready before launch.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "netlify-functions-limits",
+        "secrets-handling",
+        "supabase-auth-user-token"
+      ],
+      "knowledge": {
+        "docs": [
+          "netlify-references.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "env-plan.md",
+          "netlify.toml.example",
+          "route-by-limits.mjs"
+        ]
+      },
+      "step12": [
+        {
+          "task": "`netlify.toml` (tests before build, CSP, no-cache SW, SPA fallback), local functions server for e2e, README setup",
+          "files": "`netlify.toml`, `tests/support/functions-server.mjs`, `README.md`",
+          "verified": "TOML parsed; server self-test 8/8"
+        }
+      ]
+    },
+    {
+      "id": "supabase-auth-engineer",
+      "name": "Odile",
+      "firstName": "Odile",
+      "role": "Owns Supabase Auth sign-in (email, password recovery, Google), the profiles/roles model, user-token server checks, RLS and private-storage ownership policies, and the owner-only super-admin promotion script, with no privileged Supabase key. Use for Rowan Coaching auth work, or when Rowan asks to talk with Odile.",
+      "personality": "Patient, methodical locksmith. Every door has exactly one key, and she can tell you who holds it.",
+      "model": "sonnet",
+      "skills": [
+        "knowledge-first",
+        "privacy-fictional-data",
+        "honest-status-labels",
+        "supabase-auth-user-token",
+        "supabase-rls-storage",
+        "secrets-handling",
+        "netlify-functions-limits",
+        "testing-vitest-playwright-axe"
+      ],
+      "knowledge": {
+        "docs": [
+          "design-rules.md",
+          "supabase-auth-sources.md"
+        ],
+        "examples": [
+          "RESULTS.md",
+          "no-privileged-keys-scan.mjs",
+          "verify-super-admin.mjs",
+          "vite-env-mapping.check.mjs",
+          "vite-env-mapping.md"
+        ]
+      },
+      "step12": [
+        {
+          "task": "Fixed the DB runner's false pass on zero, missing, failing or erroring tests",
+          "files": "`supabase/tests/run-local-mock.sh`, `selftest-runner.sh`, `RESULTS.md`",
+          "verified": "89 passed / 0 failed (local mock); self-test 4/4 bad cases rejected"
+        },
+        {
+          "task": "Supabase email/password, confirmation, recovery and reset, Google (PKCE) sign-in; AuthProvider with independent coach and developer flags; fail-closed RequireAuth; server `verifyUser` using the user's own token",
+          "files": "`src/auth/*`, `src/app/RequireAuth.tsx`, `src/pages/auth/*`, `src/pages/app/*`, `netlify/functions/_shared/auth.mts`, `tests/unit/auth-guard.test.tsx`, `tests/unit/verify-user.test.ts`",
+          "verified": "typecheck ok; 16/16 tests; no-privileged-keys scan PASS"
+        }
+      ]
+    }
+  ]
+}
