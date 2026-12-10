@@ -17,3 +17,13 @@ Note: first a11y attempt failed with "Execution context was destroyed" (test bug
 
 ## App bugs
 None found.
+
+## Increment 2 (integrated build), 2026-12-10
+- `npm run typecheck`: exit 0
+- `npm test`: `Test Files  20 passed (20)` / `Tests  351 passed (351)`
+- `E2E_PORT=8933 npx playwright test --trace off` (phone + desktop): `106 passed (39.0s)`. In the run before it, the phone "dark › open capture sheet" axe test timed out once; the phone a11y rerun gave `14 passed`. Recorded as a flake.
+- Function routes return JSON, never the SPA: `/api/agents/{list,propose,approve,reject,deploy-status}` → 401, `/api/checkout` → 401, `/api/stripe-webhook` → 503 not_configured, `/api/food?barcode=abc` → 400; `/api/food?barcode=3017620422003` → 502 JSON here, because this container's egress blocks world.openfoodfacts.org (403 at the proxy). Fixture-tested only: Sandbox/Test.
+- `bash supabase/tests/run-local-mock.sh`: `113 passed, 0 failed (NOT a real Supabase database)`; self-test: `4 of 4 bad cases correctly rejected`
+- Secret scan: clean (323 files). No-privileged-keys scan: PASS (314 files). `dist/` contains no secret variable names.
+- Resources links: 200 for the repo, the step-guide artifact, Apple HIG, and the Claude Messages and subagents docs; the other 11 were blocked by this container's network (not verified, not known broken).
+- Not done here: real iPhone/Android, WebKit, live Supabase/GitHub/Stripe/Netlify, live Open Food Facts.

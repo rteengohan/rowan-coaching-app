@@ -2,7 +2,7 @@
 
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
 - **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.
-- **Current stage:** Step 11 (login planning and setup files) done on 2026-12-10, **stopped for Rowan's login-plan review**. Step 10 interviews are preserved in `docs/step-10-interviews.md`. **No application code yet.** Setup SQL is local-mock tested only (`supabase/tests/`).
+- **Current stage:** Step 12 (build and test the installable PWA) done on 2026-12-10, **stopped before provisioning, live deploy and the live Step 15 edit**. Results: `tests/RESULTS.md`; contributors: `docs/step-12-contributions.md`; decisions: `docs/open-questions.md` Q24–Q30. The public demo runs signed out; everything needing an account is labelled and fails closed.
 - **Agents console, required class flow** (the only flow; see `docs/agents-console-approval.md`):
   1. Rowan signs in as the **single super admin**, sees the proposed diff, and **approves once**.
   2. A server function rechecks authorization, allowed paths, the expected file version and rate limits.

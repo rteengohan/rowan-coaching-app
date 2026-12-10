@@ -117,6 +117,7 @@ expect "PART 3 grants the coach role to the verified candidate" "$WORK/p3-early.
 
 echo "-- 04 sharing: assigned coach"
 section "04 sharing assigned coach" "$TEST_DIR/04-sharing-assigned-coach.test.sql" 21
+section "05 agent console state" "$TEST_DIR/05-agent-console-state.test.sql" 22
 
 su postgres -c "dropdb --if-exists '$DB'"
 [ "$PASS" -gt 0 ] || fail_reason "no tests passed at all (PASS=0)"

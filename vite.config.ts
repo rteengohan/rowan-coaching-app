@@ -1,5 +1,29 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { execSync } from "node:child_process";
+
+/**
+ * Public build stamp: dist/version.json holds the commit this build came from, so anyone can
+ * check which commit a deploy is serving (curl <site>/version.json). Netlify sets COMMIT_REF
+ * during its build; locally we ask git. It contains no secrets.
+ */
+function buildStamp() {
+  let sha = process.env.COMMIT_REF ?? "";
+  if (!sha) {
+    try {
+      sha = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    } catch {
+      sha = "unknown";
+    }
+  }
+  return {
+    name: "rowan-build-stamp",
+    generateBundle() {
+      // @ts-expect-error: Rollup plugin context
+      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ commit: sha, context: process.env.CONTEXT ?? "local" }) + "\n" });
+    },
+  };
+}
 
 /**
  * D23: the browser gets exactly two values, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY,
@@ -45,7 +69,7 @@ export function browserSupabaseDefines(env: NodeJS.ProcessEnv): Record<string, s
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), buildStamp()],
   define: browserSupabaseDefines(process.env),
   publicDir: "public",
   build: {
