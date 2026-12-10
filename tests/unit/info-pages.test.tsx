@@ -39,9 +39,9 @@ describe("info pages", () => {
     }
   });
 
-  it("Team renders 16 cards as plain text", () => {
+  it("Team renders 18 cards as plain text", () => {
     const c = mount(<Team />);
-    expect(c.querySelectorAll("article").length).toBe(16);
+    expect(c.querySelectorAll("article").length).toBe(18);
     expect(c.textContent).toContain("They never see client data");
     expect(c.textContent).toContain("Generated on");
     expect(c.textContent).toMatch(/Model: (Opus|Sonnet|Haiku)/);

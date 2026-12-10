@@ -8,9 +8,9 @@ const jsonPath = join(root, "src/generated/team.json");
 const load = () => JSON.parse(readFileSync(jsonPath, "utf8"));
 
 describe("generated team data", () => {
-  it("has 16 agents with name, personality and an alias model", () => {
+  it("has 18 agents with name, personality and an alias model", () => {
     const { agents } = load();
-    expect(agents).toHaveLength(16);
+    expect(agents).toHaveLength(18);
     for (const a of agents) {
       expect(a.name, a.id).toBeTruthy();
       expect(a.personality, a.id).toBeTruthy();
