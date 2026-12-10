@@ -37,9 +37,9 @@ test('check-in shows every question from content/checkin-questions.json', async 
   await expect(page.getByTestId('checkin-question')).toHaveCount(file.questions.length);
 });
 
-test('team page lists 18 agents', async ({ page }) => {
+test('team page lists 19 agents', async ({ page }) => {
   await page.goto('/team');
-  await expect(page.locator('main article')).toHaveCount(18);
+  await expect(page.locator('main article')).toHaveCount(19);
 });
 
 test('/guide/ is the static walkthrough, not the SPA', async ({ request }) => {

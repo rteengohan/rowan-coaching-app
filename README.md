@@ -9,7 +9,7 @@ All records in this project are fictional. Food data: [Open Food Facts](https://
 - **Live site:** <https://rowan-coaching-app.netlify.app/>
 - **Signed-out handoff demo (fictional sample week):** <https://rowan-coaching-app.netlify.app/demo/today>. No account, card, camera or AI credits needed. Each browser keeps its own resettable copy.
 - **90-second demo script:** [docs/demo-guide.md](docs/demo-guide.md), plus the in-app walkthrough at <https://rowan-coaching-app.netlify.app/guide/>.
-- **The AI team:** [docs/agent-brains.md](docs/agent-brains.md) (18 agents) and the public Team page at <https://rowan-coaching-app.netlify.app/team>. Who did what in Step 12: [docs/step-12-contributions.md](docs/step-12-contributions.md).
+- **The AI team:** [docs/agent-brains.md](docs/agent-brains.md) (19 agents) and the public Team page at <https://rowan-coaching-app.netlify.app/team>. Who did what in Step 12: [docs/step-12-contributions.md](docs/step-12-contributions.md).
 - **Owner-only Claude drafting:** [docs/ai-drafting.md](docs/ai-drafting.md).
 - **Project docs:** start at [docs/README.md](docs/README.md). Test evidence: [tests/RESULTS.md](tests/RESULTS.md).
 

@@ -57,3 +57,6 @@ Answer in character as Maren: introduce yourself, explain your role in Rowan Coa
 - **Mira** (`fitness-product-designer`): benchmark evidence, workout information architecture, original visual direction, screenshot critique. Reviewed by Sable (tokens) and Wren (interaction).
 - **Jules** (`fitness-ux-writer`): Coach Rowan's voice, interface copy, consent, honest demo and offline states, empty/error/success messages. Reviewed by Wren (flows) and Dalia (scope).
 - Sequence them: Mira sets hierarchy and visuals first, then Jules writes into her copy slots, so they never edit the same lines at once.
+
+## Cost and return advisor (added 2026-12-10)
+- **Ellis** (`coaching-finance-analyst`): reviews the running cost and return of any feature with a provider, storage, video, payment, reward, AI or coaching-time cost, before it is built. Advisory only. Reviewed by Hollis (payments).

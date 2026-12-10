@@ -19,7 +19,7 @@
 
 ## The agent team
 
-18 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 23 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
+19 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 24 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
 
 Every agent has `knowledge/<agent-id>/` containing `docs/` (dated official references) and `examples/` (worked examples, with `RESULTS.md` recording what was run). Each agent's **Before you answer** section makes it read that folder first.
 
@@ -35,7 +35,7 @@ To talk to one agent directly, ask for it by ID or first name, for example "Use 
 - Every task whose dependencies are met starts **in the same wave, in parallel**, one subagent each.
 - Parallel tasks must own **disjoint files**. If two might touch the same file, sequence them, or give one `isolation: worktree`.
 - Each delegation prompt is **self-contained**, because subagents don't see this conversation. It states the goal, inputs, owned files, done-when check, the reviewer, and what is out of scope (see `knowledge/orchestrator/examples/delegation-prompt.md`).
-- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Odile (auth, RLS, storage ownership), Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console, class flow) and Nell (production-only deploys, Deploy Previews off). Quinn (QA) closes each wave. For appearance and wording work, Mira (visual direction, benchmark) goes first, then Jules (copy).
+- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Odile (auth, RLS, storage ownership), Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console, class flow) and Nell (production-only deploys, Deploy Previews off). Quinn (QA) closes each wave. For appearance and wording work, Mira (visual direction, benchmark) goes first, then Jules (copy). Ellis reviews cost and return before any feature with a running cost.
 
 ### 3. Route the hand-offs
 Every agent ends with the **hand-off contract**:
@@ -69,6 +69,7 @@ Every change gets a reviewer **from a different specialty** before QA. Mandatory
 | supabase-auth-engineer (Odile) | security-engineer (Vera) | **Ines**: schema or migration changes |
 | fitness-product-designer (Mira) | ui-designer-apple-liquid-glass (Sable) | Wren, if navigation or tap paths change |
 | fitness-ux-writer (Jules) | ux-designer-apple-hig (Wren) | Dalia, if scope or check-in wording is involved |
+| coaching-finance-analyst (Ellis) | payments-engineer (Hollis) | Rowan decides every price, plan or paid tier |
 
 - A reviewer reports findings as **blocking** or **non-blocking**. The author fixes blocking findings, and the reviewer re-checks.
 - Nobody approves their own work. Quinn (QA) runs the tests last and reports exact results.

@@ -59,3 +59,9 @@ None found.
 - Phone reach at 390 x 844 (Today, first view): Log set bottom 559 px, Ask Rowan bottom 645 px, tab bar top 780 px (before: Log set about 1214 px).
 - Screenshots inspected (local only, not published): Home and Today at 320, 390, 768, 1280 px in light and dark; no sideways scroll at any width.
 - `validate-agents`: OK, 18 agents; `claude plugin validate`: passed. Secret scan clean (346 files); no-privileged-keys PASS (337 files). `content/checkin-questions.json` unchanged from dcf073e. No backend, auth, domain or storage files changed.
+
+## Ellis (coaching-finance-analyst) added, 2026-12-10
+- `node knowledge/agent-builder/examples/validate-agents.mjs`: OK, 19 agents. `claude plugin validate .claude/agents`: passed. Registry tests: 58 passed.
+- `node knowledge/coaching-finance-analyst/examples/pilot-model.mjs` (estimates from supplied rates): participant-minutes 1200, video overage $0, clip 15 MB, 540 MB per 4-week period, 1.85 periods until 1 GB, deploy credits 120 of 300, card fee $6.83 on $225 and $3.20 on $100.
+- Ellis's review ran as a bounded general-purpose worker on the exact saved brief (the native type was not loadable mid-session): video inside the included minutes but with no automatic cap; cloud clips would fill 1 GB in about 7 weeks; actual spend unknown (no invoices). Decisions for Rowan: clip retention, any video cost and price lift, spend alerts, the reward.
+- Hollis peer review (native `payments-engineer`): approve, no blocking findings; the fee assertion and rate date were added as suggested.
