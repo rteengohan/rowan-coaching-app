@@ -141,3 +141,23 @@ exit=0 | claude plugin validate .claude/skills | √ Validation passed
 2. Users are impersonated with `set role authenticated` plus `request.jwt.claims`, the same mechanism the Data API uses. Real requests also pass through PostgREST, which builds its own SQL (for example for upserts).
 3. Storage objects are inserted directly into `storage.objects`. The real Storage API, TUS, `x-upsert` and signed-URL creation aren't exercised.
 4. pg_graphql isn't present. Check on the real project that the `private` schema isn't exposed (Vera's finding 6).
+
+## Step 12 (2026-12-10): runner false-pass fix (Odile; reviewer Vera)
+
+Bug: `tally < <(run_psql ...)` counted only `ok - ` / `not ok - ` lines and discarded psql's exit status, so a section that errored, was missing or printed nothing added nothing to FAIL and the run could pass with zero tests.
+
+Fix in `run-local-mock.sh` (local mock, not real Supabase): each section's output goes to a temp file so psql's status is kept. The run now fails, with a printed reason, when a section's psql exits non-zero, when a section has fewer `ok - ` lines than its declared minimum (01: 17, 03: 35, 04: 21), when a test file is missing, when any `not ok - ` appears, or when total PASS is 0. `TEST_DIR` overrides where the numbered test files are read from. If tests are legitimately added or removed, update the minimums in the script deliberately.
+
+`selftest-runner.sh` builds the bad cases in a temp dir (not committed) and requires each to exit non-zero with the expected reason.
+
+```
+exit=0 | bash supabase/tests/run-local-mock.sh | == LOCAL MOCK RESULT: 89 passed, 0 failed (NOT a real Supabase database) ==
+exit=0 | bash supabase/tests/selftest-runner.sh | == RUNNER SELF-TEST (local mock): 4 of 4 bad cases correctly rejected ==
+```
+
+| Self-test case | Runner exit | Reason printed |
+|---|---|---|
+| (a) empty 04 test file | 1 | only 0 'ok - ' line(s), declared minimum is 21 |
+| (b) failing assertion appended to 04 | 1 | 1 failing assertion(s) |
+| (c) `select 1/0;` appended to 04 | 1 | psql exited with status 3 |
+| (d) zero test files | 1 | test file missing (01, 03 and 04) |

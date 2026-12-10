@@ -7,8 +7,12 @@
 #
 # Usage (repo root):  bash supabase/tests/run-local-mock.sh
 # Needs: a running local PostgreSQL you can reach as a superuser (default: `su postgres`).
-# Env:   PSQL_AS (default "su postgres -c"), MOCK_DB (default rowan_auth_local_mock)
-# Exit:  0 only if every check passed.
+# Env:   MOCK_DB (default rowan_auth_local_mock)
+#        TEST_DIR (default supabase/tests): where the numbered *.test.sql section files are read from.
+#                 The self-test (selftest-runner.sh) points it at temporary bad fixtures.
+# Exit:  0 only if every check passed. A run FAILS (exit 1) when any section's psql exits non-zero,
+#        reports fewer "ok - " lines than its declared minimum (so an empty or missing file cannot pass),
+#        reports any "not ok - " line, a section file is missing, or the total number of passes is 0.
 # =============================================================================================
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -16,7 +20,10 @@ DB="${MOCK_DB:-rowan_auth_local_mock}"
 WORK="$(mktemp -d)"
 chmod 755 "$WORK"
 trap 'rm -rf "$WORK"' EXIT
+TEST_DIR="${TEST_DIR:-$ROOT/supabase/tests}"
 PASS=0; FAIL=0
+REASONS=()
+fail_reason() { REASONS+=("$1"); FAIL=$((FAIL+1)); echo "  FAILED: $1"; }
 
 run_psql() { # run_psql <file> [extra psql args...]; prints output, returns psql status
   local f="$1"; shift
@@ -24,14 +31,25 @@ run_psql() { # run_psql <file> [extra psql args...]; prints output, returns psql
   su postgres -c "psql -X -q -v ON_ERROR_STOP=1 -At -d '$DB' $* -f '$WORK/in.sql'" 2>&1
 }
 
-tally() { # count ok / not ok lines in stdin, echo them
+tally() { # count ok / not ok lines in stdin, echo them; sets SEC_OK and SEC_NOTOK
+  SEC_OK=0; SEC_NOTOK=0
   while IFS= read -r line; do
     echo "  $line"
     case "$line" in
-      "ok - "*) PASS=$((PASS+1));;
-      "not ok - "*) FAIL=$((FAIL+1));;
+      "ok - "*) PASS=$((PASS+1)); SEC_OK=$((SEC_OK+1));;
+      "not ok - "*) FAIL=$((FAIL+1)); SEC_NOTOK=$((SEC_NOTOK+1));;
     esac
   done
+}
+
+section() { # section <name> <file> <minimum ok lines>: runs one test file and fails closed
+  local name="$1" file="$2" min="$3" st
+  if [ ! -f "$file" ]; then fail_reason "section $name: test file missing: $file"; return; fi
+  run_psql "$file" > "$WORK/section.out"; st=$?   # status is kept: no process substitution
+  tally < "$WORK/section.out"
+  [ "$st" -eq 0 ] || fail_reason "section $name: psql exited with status $st (SQL error or crash)"
+  [ "$SEC_NOTOK" -eq 0 ] || fail_reason "section $name: $SEC_NOTOK failing assertion(s)"
+  [ "$SEC_OK" -ge "$min" ] || fail_reason "section $name: only $SEC_OK 'ok - ' line(s), declared minimum is $min (empty or truncated test file?)"
 }
 
 expect() { # expect <label> <file> <regex-that-must-appear> [psql args]
@@ -40,7 +58,7 @@ expect() { # expect <label> <file> <regex-that-must-appear> [psql args]
   if grep -Eq "$want" <<<"$out"; then
     echo "  ok - $label"; PASS=$((PASS+1))
   else
-    echo "  not ok - $label"; echo "$out" | sed 's/^/      /'; FAIL=$((FAIL+1))
+    echo "  not ok - $label"; echo "$out" | sed 's/^/      /'; FAIL=$((FAIL+1)); REASONS+=("expectation failed: $label")
   fi
 }
 
@@ -60,11 +78,11 @@ su postgres -c "dropdb --if-exists '$DB'" && su postgres -c "createdb '$DB'" || 
 echo "-- load mock + migrations"
 for f in "$ROOT/supabase/tests/mock/00-supabase-local-mock.sql" "$ROOT"/supabase/migrations/*.sql "$ROOT/supabase/tests/00-test-helpers.sql"; do
   if out="$(run_psql "$f")"; then echo "  ok - applied $(basename "$f")"; PASS=$((PASS+1))
-  else echo "  not ok - applied $(basename "$f")"; echo "$out" | sed 's/^/      /'; FAIL=$((FAIL+1)); fi
+  else echo "  not ok - applied $(basename "$f")"; echo "$out" | sed 's/^/      /'; FAIL=$((FAIL+1)); REASONS+=("could not apply $(basename "$f")"); fi
 done
 
 echo "-- 01 profiles and roles"
-tally < <(run_psql "$ROOT/supabase/tests/01-profiles-and-roles.test.sql")
+section "01 profiles and roles" "$TEST_DIR/01-profiles-and-roles.test.sql" 17
 
 echo "-- 02 manual promotion script (supabase/manual/promote-super-admin.sql)"
 R=00000000-0000-4000-8000-00000000000c; U=00000000-0000-4000-8000-00000000000d
@@ -92,14 +110,18 @@ part 3 | fill "$U" unverified@example.com > "$WORK/p3-unverified.sql"
 expect "PART 3 refuses an unverified identity" "$WORK/p3-unverified.sql" "REFUSED: not exactly one verified"
 
 echo "-- 03 sharing: super admin alone, group member, unrelated coach"
-tally < <(run_psql "$ROOT/supabase/tests/03-sharing-super-admin-only.test.sql")
+section "03 sharing super-admin-only" "$TEST_DIR/03-sharing-super-admin-only.test.sql" 35
 
 echo "-- PART 3: coach role for the verified super admin"
 expect "PART 3 grants the coach role to the verified candidate" "$WORK/p3-early.sql" "COACH ROLE GRANTED: $R"
 
 echo "-- 04 sharing: assigned coach"
-tally < <(run_psql "$ROOT/supabase/tests/04-sharing-assigned-coach.test.sql")
+section "04 sharing assigned coach" "$TEST_DIR/04-sharing-assigned-coach.test.sql" 21
 
 su postgres -c "dropdb --if-exists '$DB'"
+[ "$PASS" -gt 0 ] || fail_reason "no tests passed at all (PASS=0)"
 echo "== LOCAL MOCK RESULT: $PASS passed, $FAIL failed (NOT a real Supabase database) =="
+if [ "${#REASONS[@]}" -gt 0 ]; then
+  echo "== FAILURE REASONS =="; printf '   - %s\n' "${REASONS[@]}"
+fi
 [ "$FAIL" -eq 0 ]
