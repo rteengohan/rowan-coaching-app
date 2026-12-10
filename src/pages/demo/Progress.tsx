@@ -6,6 +6,7 @@
  * `store` is an optional prop so tests can inject their own store; routes render <Progress />.
  */
 import { useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { Button, Card, Field, ProgressRing, StatusBadge } from "../../ui/index.ts";
 import { ActionError, ViewSwitchNote, newId, useAsyncAction } from "../../app/demo-helpers.tsx";
 import { DEMO_CLIENT_ID, seedWeek } from "../../demo/seed.ts";
@@ -312,7 +313,7 @@ function WeighInsOn(p: { state: DemoState; store: DemoStore }) {
     .slice()
     .sort((a, b) => (a.measuredAt < b.measuredAt ? 1 : -1));
 
-  function submit(e: React.FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
     const n = Number(value.replace(",", "."));
     if (!Number.isFinite(n) || n <= 0 || n >= 1000) {
