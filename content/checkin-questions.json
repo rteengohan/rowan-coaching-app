@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "win",
+      "prompt": "What went well for you this week?",
+      "hint": "Big or small, a win counts. Maybe a workout you finished or a habit you kept.",
+      "maxLength": 280
+    },
+    {
+      "id": "obstacle",
+      "prompt": "What got in your way this week?",
+      "hint": "Time, energy, schedule, anything. There are no wrong answers, and it helps us plan.",
+      "maxLength": 280
+    },
+    {
+      "id": "next",
+      "prompt": "What is one small step you want to take next week?",
+      "hint": "Pick something you feel sure you can do, like a 10-minute walk on Tuesday.",
+      "maxLength": 280
+    }
+  ]
+}
