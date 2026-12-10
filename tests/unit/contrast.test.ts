@@ -127,6 +127,22 @@ describe.each(themes)("contrast: %s theme", (_name, t) => {
     expect(ratio(hex(t, "--c-primary"), bg())).toBeGreaterThanOrEqual(3);
   });
 
+  it("notice and error bars (primary, danger) and the active-link bar are at least 3:1 on surface-2 and surface", () => {
+    for (const name of ["--c-primary", "--c-danger"]) {
+      expect(ratio(hex(t, name), hex(t, "--c-surface-2")), `${name} on surface-2`).toBeGreaterThanOrEqual(3);
+      expect(ratio(hex(t, name), surface()), `${name} on surface`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("segmented, stepper and tab bar text sits on tested surfaces (text and muted on surface-2 and the page wash)", () => {
+    // app.css paints these on --c-surface, --c-surface-2 and the --c-surface-2 -> --c-bg gradient.
+    for (const bgName of ["--c-surface", "--c-surface-2", "--c-bg"]) {
+      expect(ratio(hex(t, "--c-text"), hex(t, bgName)), `text on ${bgName}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(hex(t, "--c-muted"), hex(t, bgName)), `muted on ${bgName}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(hex(t, "--c-link"), hex(t, bgName)), `link on ${bgName}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("solid glass fallback keeps text and muted text legible", () => {
     const solid = hex(t, "--glass-solid");
     expect(ratio(hex(t, "--c-text"), solid)).toBeGreaterThanOrEqual(4.5);

@@ -1,0 +1,327 @@
+/*
+  App-level styles: shell, demo bar, pages. Needs tokens.css, base.css and ui.css.
+  Import order in main.tsx: tokens.css, base.css, app.css (an @import in the middle of
+  base.css is invalid CSS, so app.css is a separate import).
+  Colours are tokens only; every pairing used here is already covered by
+  tests/unit/contrast.test.ts (text, muted, link, primary and danger on bg, surface, surface-2).
+  Selectors that restyle ui.css components use two classes so load order cannot flip them.
+*/
+
+/* ---------- Shell ---------- */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* A calm wash gives the glass something to blur. Both ends are tested backgrounds. */
+  background: linear-gradient(180deg, var(--c-surface-2) 0, var(--c-bg) 24rem) no-repeat;
+}
+.shell > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+/* main is only focused by script after a route change; a ring around the whole page is noise. */
+main:focus,
+main:focus-visible { outline: none; }
+
+.shell .page {
+  max-width: 56rem;
+}
+
+/* ---------- Demo bar ---------- */
+.demo-bar {
+  background: var(--c-surface-2);
+  border-block-end: 1px solid var(--c-hairline);
+}
+.demo-bar__inner {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-block: var(--sp-2);
+  padding-inline: max(var(--sp-4), env(safe-area-inset-left, 0px))
+    max(var(--sp-4), env(safe-area-inset-right, 0px));
+  gap: var(--sp-2) var(--sp-4);
+}
+.demo-bar > .inline-error,
+.demo-bar > .notice {
+  max-width: var(--page-max);
+  margin: 0 auto var(--sp-2);
+  width: calc(100% - 2 * var(--sp-4));
+}
+.demo-bar__note {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+}
+
+/* Segmented control: two aria-pressed buttons in a pill track.
+   The selected segment is a quiet fill with a primary ring and a check mark, so the one
+   loud green button on a demo page stays the page's own primary action. */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px;
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-pill);
+}
+.segmented__label {
+  padding-inline: var(--sp-3) var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.segmented .btn {
+  min-height: var(--target);
+  padding: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  box-shadow: none;
+  filter: none;
+}
+.segmented .btn:hover:not(:disabled) { background: var(--c-surface-2); filter: none; box-shadow: none; }
+.segmented .btn[aria-pressed="true"] {
+  background: var(--c-surface-2);
+  border-color: var(--c-primary);
+}
+.segmented .btn[aria-pressed="true"]::before {
+  content: "\2713";
+  font-weight: var(--fw-bold);
+}
+/* Busy: the whole control dims, but keep the selected ring visible. */
+.segmented .btn:disabled { opacity: 0.7; }
+
+.demo-bar .btn--ghost {
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Notices and errors ---------- */
+.notice,
+.inline-error {
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  border-radius: var(--r-sm);
+  border-inline-start: 5px solid var(--c-primary);
+}
+.notice { font-weight: var(--fw-medium); }
+.inline-error {
+  border-inline-start-color: var(--c-danger);
+  --stack-gap: var(--sp-2);
+}
+/* A word-free cue besides colour: the danger bar is wide and the text leads with the problem. */
+.inline-error > .btn { align-self: flex-start; }
+
+/* ---------- Typography helpers ---------- */
+.lede {
+  max-width: 38ch;
+  font-size: var(--fs-lg);
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+.hint,
+.field__hint {
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+}
+/* A link that stands alone on its own line gets a full-size touch target. */
+p > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+/* ---------- Home ---------- */
+.hero {
+  --stack-gap: var(--sp-4);
+  padding-block: var(--sp-5) var(--sp-4);
+}
+.hero h1 { max-width: 16ch; }
+/* One obvious primary action: full width on a phone, natural width on a desktop. */
+.hero .btn--primary {
+  min-height: 3.25rem;
+  font-size: var(--fs-lg);
+  padding-inline: var(--sp-6);
+}
+
+ul.benefits,
+.honesty ul,
+.exercise-list {
+  list-style: none;
+  padding: 0;
+}
+ul.benefits li {
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-1);
+}
+ul.benefits li + li { margin-top: 0; }
+ul.benefits strong {
+  display: block;
+  margin-block-end: var(--sp-1);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+}
+ul.benefits p { color: var(--c-muted); }
+
+.honesty li {
+  padding-block: var(--sp-3);
+  border-block-start: 1px solid var(--c-hairline);
+  gap: var(--sp-2) var(--sp-3);
+}
+.honesty li:first-child { border-block-start: 0; padding-block-start: 0; }
+.honesty li > span:first-child { font-weight: var(--fw-bold); }
+.honesty li > .muted { flex: 1 1 100%; font-size: var(--fs-sm); }
+
+/* ---------- Today ---------- */
+.progress-row {
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+.progress-item {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.progress-item .ring { width: 6.5rem; height: 6.5rem; }
+.progress-item p { font-size: var(--fs-sm); }
+
+/* Ask Rowan: on a phone it floats just above the tab bar so it stays in the thumb zone.
+   It takes its own space in the flow, so it never covers content until you scroll past it. */
+.ask-rowan {
+  --stack-gap: var(--sp-2);
+  position: sticky;
+  inset-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-3));
+  z-index: 5;
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-2);
+}
+.ask-rowan .btn--primary { min-height: 3.25rem; font-size: var(--fs-lg); }
+.ask-rowan p { font-size: var(--fs-xs); color: var(--c-muted); text-align: center; max-width: none; }
+@media (max-height: 40rem) {
+  .ask-rowan p { display: none; }
+}
+@media (min-width: 48rem) {
+  .ask-rowan {
+    position: static;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .ask-rowan p { text-align: start; font-size: var(--fs-sm); }
+}
+
+.exercise {
+  --stack-gap: var(--sp-3);
+  padding-block: var(--sp-4);
+  border-block-start: 1px solid var(--c-hairline);
+}
+.exercise__info { display: flex; flex-direction: column; gap: 2px; }
+.exercise__info > strong { font-size: var(--fs-md); }
+.exercise__info > .muted { font-size: var(--fs-sm); }
+.stepper {
+  justify-content: space-between;
+  padding: var(--sp-1);
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-pill);
+}
+.stepper__count {
+  min-width: 5rem;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (min-width: 40rem) {
+  .exercise {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: var(--sp-5);
+  }
+  .exercise > .inline-error { grid-column: 1 / -1; }
+  .stepper { justify-content: flex-end; }
+}
+
+/* ---------- Lists inside cards, forms ---------- */
+.card ul:not(.exercise-list):not(.cluster) > li + li {
+  margin-top: 0;
+}
+.card > ul.stack > li {
+  padding-block-start: var(--sp-3);
+}
+.card > ul.stack > li + li {
+  border-block-start: 1px solid var(--c-hairline);
+}
+.field input,
+.field textarea { max-width: 36rem; }
+
+/* On a desktop, a lone button in a stack keeps its natural width instead of spanning the card. */
+@media (min-width: 48rem) {
+  .page .stack > .btn:not(.btn--block),
+  .hero .btn--primary {
+    align-self: flex-start;
+  }
+}
+
+/* ---------- Footer ---------- */
+.app-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-block: var(--sp-5);
+  padding-inline: max(var(--sp-4), env(safe-area-inset-left, 0px))
+    max(var(--sp-4), env(safe-area-inset-right, 0px));
+  /* Clear the fixed tab bar on phones. */
+  padding-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-5));
+  border-block-start: 1px solid var(--c-hairline);
+  font-size: var(--fs-sm);
+}
+.app-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--sp-1) var(--sp-3);
+}
+.app-footer li + li { margin-top: 0; }
+.app-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.app-footer p { font-size: var(--fs-xs); }
+@media (min-width: 48rem) {
+  .app-footer { padding-block-end: var(--sp-5); }
+}
+
+/* ---------- Dark mode and preferences ---------- */
+/* Tokens switch the palette; only a couple of shape cues need help. */
+@media (prefers-contrast: more) {
+  .notice,
+  .inline-error { border-inline-start-width: 8px; }
+  .nav-link[aria-current="page"],
+  .nav-link.is-active { box-shadow: inset 0 -4px 0 var(--c-primary); outline: 2px solid var(--c-text); outline-offset: -2px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell { background: var(--c-bg); }
+}

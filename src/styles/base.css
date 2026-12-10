@@ -9,6 +9,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Focused controls must not hide under the sticky header or the tab bar (WCAG 2.4.11). */
+  scroll-padding-block-start: 4.5rem;
+  scroll-padding-block-end: calc(var(--tabbar-h) + 6rem);
+}
+@media (min-width: 48rem) {
+  html { scroll-padding-block-end: var(--sp-6); }
 }
 
 body {
@@ -131,7 +137,9 @@ textarea:focus-visible {
   padding-block: var(--sp-5);
   padding-inline: max(var(--sp-4), env(safe-area-inset-left, 0px))
     max(var(--sp-4), env(safe-area-inset-right, 0px));
-  padding-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-5));
+  /* The fixed tab bar is cleared by .app-footer (it comes after main), not here,
+     so there is one gap above the footer rather than two. */
+  padding-block-end: var(--sp-5);
 }
 @media (min-width: 48rem) {
   .page {
@@ -226,13 +234,107 @@ textarea:focus-visible {
   }
 }
 
-/* Navigation. Wren renders both inside Shell; CSS shows one per viewport.
-   <nav class="topnav" aria-label="Main"><a href aria-current="page">Today</a>...</nav>
-   <nav class="tabbar" aria-label="Main">...same links...</nav> */
-.topnav,
-.tabbar a,
-.topnav a {
+/* Navigation. Markup (Shell.tsx):
+   <header class="app-header"><div class="app-header__inner cluster">
+     <a class="brand"> <nav class="topnav"><ul><li><a class="nav-link is-active" aria-current="page">
+   <nav class="tabbar"><ul><li><a class="nav-link ...">   (five items, fixed to the bottom on phones)
+   CSS shows the top nav from 48rem and the tab bar below it. The active link is marked
+   by aria-current="page" (set by NavLink) and by shape (fill + bar + bold), never colour alone. */
+.app-header,
+.tabbar {
+  /* Same material as .glass; the solid fallbacks below mirror it. */
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-header,
+  .tabbar { background: var(--glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-header,
+  .tabbar {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.app-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  border-block-end: 1px solid var(--c-hairline);
+}
+.app-header__inner {
+  max-width: var(--page-max);
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding-block: var(--sp-1);
+  padding-inline: max(var(--sp-4), env(safe-area-inset-left, 0px))
+    max(var(--sp-4), env(safe-area-inset-right, 0px));
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.brand::before {
+  /* A small solid mark: decorative, no text, nothing for a screen reader to announce. */
+  content: "";
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  box-shadow: 0 0 0 3px var(--c-surface-2);
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  color: var(--c-muted);
   font-weight: var(--fw-medium);
+  text-decoration: none;
+  border-radius: var(--r-button);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.nav-link:hover { background: var(--c-surface-2); color: var(--c-text); }
+.nav-link[aria-current="page"],
+.nav-link.is-active {
+  color: var(--c-text);
+  font-weight: var(--fw-bold);
+  background: var(--c-surface-2);
+  box-shadow: inset 0 -3px 0 var(--c-primary);
+}
+
+.topnav {
+  display: none;
+  margin-inline-start: auto;
+}
+.topnav ul {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topnav li + li { margin-top: 0; }
+.topnav .nav-link {
+  padding-inline: var(--sp-4);
+  font-size: var(--fs-sm);
 }
 
 .tabbar {
@@ -240,77 +342,37 @@ textarea:focus-visible {
   inset-inline: 0;
   inset-block-end: 0;
   z-index: 20;
-  display: flex;
-  justify-content: space-around;
-  gap: var(--sp-1);
   min-height: var(--tabbar-h);
   padding: var(--sp-1) max(var(--sp-2), env(safe-area-inset-right, 0px))
     calc(var(--sp-1) + env(safe-area-inset-bottom, 0px)) max(var(--sp-2), env(safe-area-inset-left, 0px));
+  border-block-start: 1px solid var(--glass-edge);
   border-radius: var(--r-card) var(--r-card) 0 0;
-  border-bottom: 0;
+  box-shadow: var(--elev-2);
 }
-.tabbar a {
-  flex: 1 1 0;
-  min-width: var(--target);
-  min-height: var(--target);
+.tabbar ul {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: var(--sp-1) var(--sp-2);
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tabbar li {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.tabbar .nav-link {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--sp-1);
   font-size: var(--fs-xs);
-  color: var(--c-muted);
-  text-decoration: none;
-  border-radius: var(--r-button);
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-.tabbar a[aria-current="page"] {
-  color: var(--c-text);
-  background: var(--c-surface-2);
-  box-shadow: inset 0 -3px 0 var(--c-primary);
-}
-
-.topnav {
-  display: none;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-5);
-  border-radius: 0;
-  border-inline: 0;
-  border-block-start: 0;
-}
-.topnav a {
-  min-height: var(--target);
-  display: inline-flex;
-  align-items: center;
-  padding-inline: var(--sp-4);
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
-  text-decoration: none;
-  border-radius: var(--r-button);
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-.topnav a:hover,
-.tabbar a:hover { background: var(--c-surface-2); color: var(--c-text); }
-.topnav a[aria-current="page"] {
-  color: var(--c-text);
-  background: var(--c-surface-2);
-  box-shadow: inset 0 -3px 0 var(--c-primary);
-}
-.topnav .brand {
-  margin-inline-end: auto;
-  color: var(--c-text);
-  font-weight: var(--fw-bold);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 48rem) {
-  .topnav {
-    display: flex;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 20;
-  }
+  .topnav { display: block; }
   .tabbar { display: none; }
 }
 
