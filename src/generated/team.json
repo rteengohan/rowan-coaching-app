@@ -60,7 +60,13 @@
           "validate-agents.mjs"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Deterministic generator of the public team data from `.claude/agents`, knowledge folders and this log (alias models only, no private data)",
+          "files": "`scripts/gen-team.mjs`, `src/generated/team.json`, `tests/unit/team-data.test.ts`",
+          "verified": "16 agents; 4/4 tests; validate-agents OK"
+        }
+      ]
     },
     {
       "id": "software-architect",

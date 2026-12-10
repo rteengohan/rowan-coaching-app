@@ -22,6 +22,7 @@ import type {
   WorkoutLog,
 } from "../domain/types.ts";
 import type { DemoPrefs, DemoState } from "./store-contract.ts";
+import { INDIVIDUAL_MONTHLY_CENTS } from "../payments/plans.ts";
 
 export interface SeedWeek {
   client: { id: Uuid; name: string; tz: IanaZone };
@@ -177,7 +178,7 @@ export function createDefaultPrefs(): DemoPrefs {
 }
 
 /** Individual plan price (D19: USD 225 / month). Hollis's plans config is the source of truth. */
-const SAMPLE_INDIVIDUAL_CENTS = 22500;
+const SAMPLE_INDIVIDUAL_CENTS = INDIVIDUAL_MONTHLY_CENTS;
 
 /** Wave 2 seed collections. Fictional samples only, labelled "sample" in `reference`. */
 function buildWave2Seed(now: Date): Pick<
