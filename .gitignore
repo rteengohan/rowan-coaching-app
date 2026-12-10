@@ -1,0 +1,14 @@
+# secrets and local env — never commit
+.env
+.env.*
+!.env.example
+# private owner input — never commit
+private/
+brief*.md
+# build and tooling
+node_modules/
+dist/
+.netlify/
+playwright-report/
+test-results/
+.DS_Store

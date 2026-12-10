@@ -1,0 +1,59 @@
+# Open Food Facts: fields, serving math and attribution
+
+*Checked 2026-12-10*
+
+## Why Open Food Facts
+
+The class's API directory (https://mcp-api.netlify.app/) is the course's catalogue of free and keyless APIs. Open Food Facts (OFF) is the project's one real external data API, used for barcode-based food logging. OFF reads need no key.
+
+## API version (important change)
+
+- **v3 (latest v3.6) is the current, recommended version. v2 is deprecated** but still supported. New integrations should use v3 ([API intro](https://openfoodfacts.github.io/openfoodfacts-server/api/)).
+- Product read: `GET https://world.openfoodfacts.org/api/v3/product/{barcode}` (the docs' example uses `/api/v3.6/product/{barcode}.json`). Limit the payload with `?fields=...`.
+- Search is v2 only (`/api/v2/search`), and full-text search is not in v2/v3. We don't need search, because our flow is barcode-first with manual entry as the fallback.
+- **Staging** is `https://world.openfoodfacts.net` with HTTP basic auth `off:off`. OFF asks that testing *writes* go there. We only read, and we never write to OFF.
+- **To confirm while building:** the exact v3 response envelope (`status`, `result`, `errors`). This container's network blocks openfoodfacts.org, so the first live lookup has to run from the deployed app or a function.
+
+## Rules we must follow
+
+| Rule | Source |
+|---|---|
+| Send a custom `User-Agent` of the form `AppName/Version (ContactEmail)` | API intro, Authentication |
+| Product reads are limited to **15 req/min per IP**; search to 10/min. Don't build search-as-you-type. Excess can lead to an IP ban. | API intro, Rate limits |
+| Retry 429/5xx with exponential backoff and jitter, cap the retries, and don't retry other 4xx errors | API intro |
+| Data comes with no accuracy guarantee and "must not be used for medical purposes" | [Terms of use](https://world.openfoodfacts.org/terms-of-use) |
+| OFF asks re-users to fill in its API usage form | API intro |
+
+## Fields we request
+
+`code, product_name, brands, quantity, serving_size, serving_quantity, nutrition_data_per, no_nutrition_data, nutriments, image_front_small_url`
+
+`nutriments` keys follow the pattern `<nutrient>_100g`, `<nutrient>_serving`, `<nutrient>_unit` and `<nutrient>_value`, for example `energy-kcal_100g`, `carbohydrates_100g`, `sugars_100g` and `sugars_unit` ([tutorial](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorial-off-api/)). We use `energy-kcal`, `proteins`, `carbohydrates`, `fat`, `fiber` and `salt`/`sodium`. `nutrition_data_per` is `100g` or `serving`, and `no_nutrition_data=on` means the label shows no nutrition facts ([cheatsheet](https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/)). `serving_quantity` (the numeric grams or ml of one serving) should be confirmed against a live response.
+
+## Serving math (pure function, unit-tested)
+
+```
+grams_eaten = servings × serving_quantity     (if the client picks servings and serving_quantity is known)
+            = grams entered directly          (otherwise)
+
+kcal = energy-kcal_100g × grams_eaten / 100
+       else energy-kcal_serving × servings     (only when that's all we have)
+       else energy-kj_100g / 4.184 × grams_eaten / 100
+       else UNKNOWN
+```
+
+- **Missing never becomes zero.** A missing nutrient stays `null` and shows as "unknown". Daily totals show "≥ X kcal + N items unknown" rather than a false total.
+- Liquids: OFF labels many drinks per 100 ml. We treat 1 ml ≈ 1 g only when the client confirms it, and otherwise ask for grams.
+- Round only for display (kcal to the nearest 1, macros to 0.1 g). Store unrounded values.
+- Store a **snapshot** of the nutrients used with each log entry, so later OFF edits don't rewrite history.
+- Manual, family and cultural meals use the same entry shape with `source: "manual"` and any subset of nutrients known.
+
+## Attribution and licence
+
+- The database is under the **ODbL**, its contents under the **DbCL**, and product images under **CC BY-SA**. Images may carry third-party rights such as trademarks or packaging design ([terms](https://world.openfoodfacts.org/terms-of-use)).
+- We must **name Open Food Facts, mention the licence, and link** to https://openfoodfacts.org or the product page wherever OFF data appears. Plan: a "Data: Open Food Facts (ODbL)" line with the product link on each OFF-sourced item, plus an About/Credits entry.
+- **Share-alike** applies to derivative databases we publish. We don't publish one, and per-client logs stay private. If that ever changes, revisit (not legal advice).
+
+## Integration decision
+
+A Netlify Function `/api/food/:barcode` proxies reads. It sets the required User-Agent, normalizes v3 into our shape, and caches results (the response is cacheable, and OFF asks for caching). The browser can't reliably set `User-Agent`. At class scale, one shared server IP stays well under 15/min. Revisit for the pilot (see [decisions.md](decisions.md)).
