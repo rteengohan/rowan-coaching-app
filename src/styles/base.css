@@ -1,0 +1,326 @@
+/* Base styles: reset, typography, layout utilities, glass, navigation. Needs tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-regular);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-2xl); }
+h2 { font-size: var(--fs-xl); }
+h3 { font-size: var(--fs-lg); }
+h4 { font-size: var(--fs-md); }
+
+p,
+ul,
+ol,
+dl,
+figure {
+  margin: 0;
+}
+p { max-width: 65ch; text-wrap: pretty; }
+ul,
+ol { padding-inline-start: 1.25rem; }
+li + li { margin-top: var(--sp-1); }
+
+a {
+  color: var(--c-link);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover { text-decoration-thickness: 2px; }
+
+img,
+svg,
+video {
+  max-width: 100%;
+  display: block;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--c-hairline);
+  margin: 0;
+}
+
+/* Form controls */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-sm);
+}
+textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--c-muted);
+  opacity: 1;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  display: inline-block;
+  width: 1.5rem;
+  min-height: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  accent-color: var(--c-primary);
+}
+
+/* Focus: always visible, never colour-only against the page */
+:focus-visible {
+  outline: var(--focus-width) solid var(--c-focus);
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+}
+
+/* Layout */
+.page {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-block: var(--sp-5);
+  padding-inline: max(var(--sp-4), env(safe-area-inset-left, 0px))
+    max(var(--sp-4), env(safe-area-inset-right, 0px));
+  padding-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-5));
+}
+@media (min-width: 48rem) {
+  .page {
+    padding-block: var(--sp-6);
+    padding-inline: max(var(--sp-6), env(safe-area-inset-left, 0px))
+      max(var(--sp-6), env(safe-area-inset-right, 0px));
+    padding-block-end: var(--sp-7);
+  }
+}
+
+.stack { display: flex; flex-direction: column; gap: var(--stack-gap, var(--sp-4)); }
+.stack-lg { --stack-gap: var(--sp-5); }
+.stack-sm { --stack-gap: var(--sp-2); }
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cluster-gap, var(--sp-3));
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-4);
+}
+@media (min-width: 48rem) {
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted { color: var(--c-muted); }
+.small { font-size: var(--fs-sm); }
+.eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+/* Skip link: first focusable element in the Shell */
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--sp-3);
+  inset-block-start: var(--sp-3);
+  z-index: 100;
+  min-height: var(--target);
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--sp-4);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-weight: var(--fw-bold);
+  border-radius: var(--r-button);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+/* Glass surface: translucent tint over a solid backdrop, with a solid fallback */
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--elev-2);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-solid);
+    border-color: var(--c-hairline);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--c-hairline);
+  }
+}
+
+/* Navigation. Wren renders both inside Shell; CSS shows one per viewport.
+   <nav class="topnav" aria-label="Main"><a href aria-current="page">Today</a>...</nav>
+   <nav class="tabbar" aria-label="Main">...same links...</nav> */
+.topnav,
+.tabbar a,
+.topnav a {
+  font-weight: var(--fw-medium);
+}
+
+.tabbar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-around;
+  gap: var(--sp-1);
+  min-height: var(--tabbar-h);
+  padding: var(--sp-1) max(var(--sp-2), env(safe-area-inset-right, 0px))
+    calc(var(--sp-1) + env(safe-area-inset-bottom, 0px)) max(var(--sp-2), env(safe-area-inset-left, 0px));
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  border-bottom: 0;
+}
+.tabbar a {
+  flex: 1 1 0;
+  min-width: var(--target);
+  min-height: var(--target);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-muted);
+  text-decoration: none;
+  border-radius: var(--r-button);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.tabbar a[aria-current="page"] {
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  box-shadow: inset 0 -3px 0 var(--c-primary);
+}
+
+.topnav {
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-5);
+  border-radius: 0;
+  border-inline: 0;
+  border-block-start: 0;
+}
+.topnav a {
+  min-height: var(--target);
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--sp-4);
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  border-radius: var(--r-button);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.topnav a:hover,
+.tabbar a:hover { background: var(--c-surface-2); color: var(--c-text); }
+.topnav a[aria-current="page"] {
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  box-shadow: inset 0 -3px 0 var(--c-primary);
+}
+.topnav .brand {
+  margin-inline-end: auto;
+  color: var(--c-text);
+  font-weight: var(--fw-bold);
+}
+
+@media (min-width: 48rem) {
+  .topnav {
+    display: flex;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+  }
+  .tabbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

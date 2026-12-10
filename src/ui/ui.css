@@ -1,0 +1,122 @@
+/* Component styles. Needs tokens.css and base.css (.glass). */
+
+/* Button */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: var(--sp-2) var(--sp-5);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-button);
+  transition: transform var(--dur-fast) var(--ease), background-color var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.btn--block { display: flex; width: 100%; }
+
+.btn--primary { background: var(--c-primary); color: var(--c-on-primary); box-shadow: var(--elev-1); }
+.btn--primary:hover:not(:disabled) { box-shadow: var(--elev-2); filter: brightness(1.06); }
+.btn--secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border); }
+.btn--secondary:hover:not(:disabled) { background: var(--c-surface-2); }
+.btn--ghost { background: transparent; color: var(--c-link); }
+.btn--ghost:hover:not(:disabled) { background: var(--c-surface-2); }
+.btn--danger { background: var(--c-danger); color: var(--c-on-danger); }
+.btn--danger:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* Card */
+.card {
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  color: var(--c-text);
+}
+.card__title { font-size: var(--fs-lg); }
+.card__head { display: flex; flex-direction: column; gap: var(--sp-1); margin-block-end: var(--sp-3); }
+
+/* Sheet (native dialog, bottom sheet on phones, centred on desktop) */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 90dvh;
+  margin: 0 auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--c-text);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: var(--elev-3);
+}
+.sheet:not([open]) { display: none; }
+.sheet::backdrop { background: var(--scrim); }
+.sheet[open] { animation: sheet-in var(--dur-slow) var(--ease); }
+.sheet__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+}
+.sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.sheet__title { font-size: var(--fs-lg); }
+@media (min-width: 48rem) {
+  .sheet {
+    inset: 0;
+    margin: auto;
+    border-radius: var(--r-sheet);
+  }
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Progress ring */
+.ring { display: inline-block; width: 7rem; height: 7rem; }
+.ring__track { stroke: var(--c-hairline); }
+.ring__bar {
+  stroke: var(--c-primary);
+  transition: stroke-dashoffset var(--dur-slow) var(--ease);
+}
+.ring__text {
+  fill: var(--c-text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Status badge: shape glyph + border style + text, never colour alone */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 1.75rem;
+  padding: 2px var(--sp-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  border: 2px solid var(--c-border);
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.badge__glyph { font-size: 0.7rem; line-height: 1; }
+.badge--live { border-style: solid; border-color: var(--c-primary); }
+.badge--sandbox-test { border-style: dashed; }
+.badge--needs-account { border-style: dotted; border-width: 3px; }
+.badge--needs-device-test { border-style: double; border-width: 4px; }
+.badge--needs-owner-approval { border-style: solid; border-color: var(--c-text); background: var(--c-surface); }
+
+/* Field */
+.field { display: flex; flex-direction: column; gap: var(--sp-2); }
+.field__label { font-weight: var(--fw-bold); font-size: var(--fs-sm); }
+.field__hint { font-size: var(--fs-sm); color: var(--c-muted); }
