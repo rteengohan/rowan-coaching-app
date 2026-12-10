@@ -6,7 +6,7 @@ Owners follow `CLAUDE.md`. Mira (visual) and Jules (voice) guide every screen; Q
 
 ## 1. Coach routines, per-set actuals and set-linked questions
 - **Owners:** Dalia (routine scope), Wren (flow), Ines (data model), Jules (copy). Reviewer: Vera for isolation.
-- **Built:** Coach view → Routines (`/demo/routines`): create or edit a routine (exercises, sets, reps, prescribed load in kg / lb / bodyweight, optional cue, explanation, and an honestly labelled sample demonstration), then assign it to one pilot client. The assigned client sees it on Today. Each set records **actual** reps and load with its unit, separate from the prescription, with correction (edit), Undo, history by date and persistence on the device. "Ask about this set" opens capture with that exercise and set attached, so the question keeps its context after the client moves on.
+- In Coach view, open Routines (`/demo/routines`) to create exercises, sets, reps, weight in pounds or bodyweight, cues, explanations and a sample demonstration. Assign the routine to one client. Today shows that client's plan and records actual reps and weight separately. Clients can edit, undo, review history or attach a question to the set. Earlier metric loads and weigh-ins display in pounds to the nearest tenth. Stored originals stay unchanged until edited.
 - **Acceptance:** a routine assigned to another client never shows on Juniper's Today; actual values never overwrite the prescription; Undo removes only that set; the coach inbox shows "About: <exercise>, set N".
 - **Blockers for real use:** an approved private backend (Supabase tables under RLS), Needs account.
 

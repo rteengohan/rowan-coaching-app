@@ -6,6 +6,7 @@
  * Prescribed values (Routine) and actual values (SetEntry) are separate records.
  */
 import type { DemoState } from "../demo/store-contract.ts";
+import { pounds } from "./pounds.ts";
 import type {
   CaptureContext,
   ChallengeCheckin,
@@ -52,7 +53,7 @@ export function validateRoutine(r: Routine): string[] {
 
 export function formatLoad(load: number | null, unit: LoadUnit): string {
   if (unit === "bodyweight") return "bodyweight";
-  return load === null ? "your choice of load" : `${load} ${unit}`;
+  return load === null ? "your choice of load" : `${pounds(load, unit)} lb`;
 }
 
 export function prescriptionText(e: RoutineExercise): string {
@@ -131,7 +132,8 @@ export function foodNumbers(entries: FoodEntry[], targetKcal: number | null): No
     targetKcal,
     loggedKcal,
     unknownEntries: unknown,
-    remainingKcal: targetKcal === null ? null : Math.round(targetKcal - loggedKcal),
+    estimatedEntries: entries.filter(e => e.isEstimate && e.nutrients.energyKcal !== null).length,
+    remainingKcal: targetKcal === null || unknown > 0 ? null : Math.round(targetKcal - loggedKcal),
   };
 }
 

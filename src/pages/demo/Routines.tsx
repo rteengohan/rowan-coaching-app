@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { poundLoad } from "../../domain/pounds.ts";
 import { Button, Card, Field, StatusBadge } from "../../ui/index.ts";
 import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoStore } from "../../demo/store-contract.ts";
@@ -41,7 +42,7 @@ const copy = {
 };
 
 function blankExercise(): RoutineExercise {
-  return { id: newId(), name: "", sets: 3, reps: "8-10", load: null, unit: "kg" };
+  return { id: newId(), name: "", sets: 3, reps: "8-10", load: null, unit: "lb" };
 }
 
 function blankRoutine(): Routine {
@@ -111,7 +112,6 @@ function Editor(p: { initial: Routine; store: DemoStore; onSaved(r: Routine): vo
                   setEx(i, { unit, ...(unit === "bodyweight" ? { load: null } : {}) });
                 }}
               >
-                <option value="kg">kg</option>
                 <option value="lb">lb</option>
                 <option value="bodyweight">bodyweight</option>
               </select>
@@ -122,7 +122,7 @@ function Editor(p: { initial: Routine; store: DemoStore; onSaved(r: Routine): vo
                   type="number"
                   inputMode="decimal"
                   min={0}
-                  step="0.5"
+                  step="any"
                   data-testid={`routine-ex-load-${i}`}
                   value={e.load ?? ""}
                   onChange={(ev) => setEx(i, { load: ev.target.value === "" ? null : Number(ev.target.value) })}
@@ -218,7 +218,7 @@ export function Routines(p: { store?: DemoStore } = {}) {
                     </li>
                   ))}
                 </ul>
-                <Button type="button" variant="secondary" onClick={() => setEditing(r)}>
+                <Button type="button" variant="secondary" onClick={() => setEditing({ ...r, exercises: r.exercises.map(poundLoad) })}>
                   {copy.edit}
                 </Button>
               </li>

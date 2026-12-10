@@ -8,9 +8,17 @@ const jsonPath = join(root, "src/generated/team.json");
 const load = () => JSON.parse(readFileSync(jsonPath, "utf8"));
 
 describe("generated team data", () => {
-  it("has 19 agents with name, personality and an alias model", () => {
+  it("has 21 agents with name, personality and an alias model", () => {
     const { agents } = load();
-    expect(agents).toHaveLength(19);
+    expect(agents).toHaveLength(21);
+    expect(agents).toContainEqual(expect.objectContaining({
+      id: "business-risk-reviewer", name: "Arden", model: "sonnet",
+      skills: expect.arrayContaining(["coaching-risk-review"]),
+    }));
+    expect(agents).toContainEqual(expect.objectContaining({
+      id: "dream-agent", name: "Dream", model: "sonnet",
+      skills: expect.arrayContaining(["coaching-experiments", "privacy-fictional-data"]),
+    }));
     for (const a of agents) {
       expect(a.name, a.id).toBeTruthy();
       expect(a.personality, a.id).toBeTruthy();

@@ -1,0 +1,16 @@
+.jk .jk-capture {display:grid;gap:8px;min-width:0;font-size:.9rem}
+.jk .jk-capture input[hidden]{display:none!important}
+.jk .jk-capture .jk-caps{display:flex;flex-wrap:wrap;gap:6px}
+.jk .jk-capture button{border:1px solid #cfddd5;border-radius:11px;background:white;color:var(--green);font-size:.86rem;line-height:1.15;min-height:44px;padding:9px 12px;display:inline-flex;gap:6px;align-items:center;justify-content:center;font-weight:650;cursor:pointer}
+.jk .jk-capture svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}
+.jk .jk-capture button:hover{background:#ecf3ec}
+.jk .jk-capture button:disabled{opacity:.55}
+.jk .jk-capture figure{display:grid;align-content:start;gap:4px;min-width:0}
+.jk .jk-captures{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr))}
+.jk .jk-media,.jk .jk-lens video{border-radius:12px;object-fit:contain;background:#132822;max-height:40vh;width:100%}
+.jk .jk-lens{padding:12px;border-radius:15px;background:#16362e;color:#fff;display:grid;gap:10px}
+.jk .jk-lens p{color:white}
+.jk .jk-lens button:first-child{background:var(--lime);color:var(--ink)}
+.jk .jk-capture [role=alert]{color:#9b291e}
+.jk .jk-try summary{font-size:.8rem;color:var(--muted);padding:5px 0}
+@media(max-width:420px){.jk .jk-capture button{padding-inline:9px;font-size:.8rem}}

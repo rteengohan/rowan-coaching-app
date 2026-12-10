@@ -16,6 +16,7 @@ import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
 import type { ChallengeCheckin, IsoDate, WeighIn, WorkoutLog } from "../../domain/types.ts";
 import { dateIn, formatInstant, plural } from "../../copy/strings.ts";
+import { pounds } from "../../domain/pounds.ts";
 
 const copy = {
   title: "Progress",
@@ -62,9 +63,8 @@ const copy = {
   weighOffNote: "Hiding them keeps your entries on this device. Turn them back on to see them again.",
   weighOffFailed: "Couldn't hide weigh-ins just now. Nothing changed.",
   weighPrivate: "Private to you. Coach Rowan doesn't see these unless you choose to share them.",
-  weighValue: "Weight",
-  weighValueHint: "A number, like 68.5",
-  weighUnit: "Unit",
+  weighValue: "Weight (lb)",
+  weighValueHint: "For example, 165.5",
   weighAdd: "Add weigh-in",
   weighAdding: "Saving…",
   weighInvalid: "Please enter a number above zero.",
@@ -310,7 +310,6 @@ function WeighInsOff(p: { store: DemoStore }) {
 
 function WeighInsOn(p: { state: DemoState; store: DemoStore }) {
   const [value, setValue] = useState("");
-  const [unit, setUnit] = useState<"kg" | "lb">("kg");
   const [invalid, setInvalid] = useState(false);
   const entryId = useRef<string>(newId());
   const add = useAsyncAction();
@@ -335,7 +334,7 @@ function WeighInsOn(p: { state: DemoState; store: DemoStore }) {
       id: entryId.current,
       clientId: DEMO_CLIENT_ID,
       value: Math.round(n * 10) / 10,
-      unit,
+      unit: "lb",
       measuredAt: new Date().toISOString(),
     };
     void add
@@ -367,12 +366,6 @@ function WeighInsOn(p: { state: DemoState; store: DemoStore }) {
             onChange={(e) => setValue(e.target.value)}
           />
         </Field>
-        <Field label={copy.weighUnit}>
-          <select data-testid="weighin-unit" value={unit} onChange={(e) => setUnit(e.target.value === "lb" ? "lb" : "kg")}>
-            <option value="kg">kg</option>
-            <option value="lb">lb</option>
-          </select>
-        </Field>
         <Button type="submit" variant="secondary" data-testid="weighin-add" disabled={add.busy}>
           {add.busy ? copy.weighAdding : copy.weighAdd}
         </Button>
@@ -391,7 +384,7 @@ function WeighInsOn(p: { state: DemoState; store: DemoStore }) {
                 <li key={w.id} className="cluster" data-testid="weighin-row">
                   <span>
                     <strong>
-                      {w.value} {w.unit}
+                      {pounds(w.value, w.unit)} lb
                     </strong>{" "}
                     <span className="muted">{when}</span>
                   </span>

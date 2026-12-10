@@ -56,6 +56,7 @@ export interface CaptureItem {
 
 /* ---- Coaching workflows (working-branch prototype, fictional on-device data) ---- */
 
+/** kg is read for earlier saved entries. New training loads are entered in lb. */
 export type LoadUnit = "kg" | "lb" | "bodyweight";
 
 export interface RoutineExercise {
@@ -99,7 +100,7 @@ export interface SetEntry {
 export interface FoodShareContext {
   description: string;
   /** Present only when the client chose to include their numbers. */
-  numbers?: { targetKcal: number | null; loggedKcal: number; unknownEntries: number; remainingKcal: number | null };
+  numbers?: { targetKcal: number | null; loggedKcal: number; unknownEntries: number; estimatedEntries?: number; remainingKcal: number | null };
 }
 
 export interface CaptureContext {
@@ -171,7 +172,7 @@ export interface Exercise {
   name: string;
   sets: number;
   reps: string; // "8-10", "AMRAP", "30 s"
-  load?: string; // "20 kg", "bodyweight"
+  load?: string; // "45 lb", "bodyweight"
   effort?: string; // "RPE 7"
   notes?: string;
 }

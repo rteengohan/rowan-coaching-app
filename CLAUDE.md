@@ -19,7 +19,11 @@
 
 ## The agent team
 
-19 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 24 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
+21 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 26 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
+
+Ask **Dream** (`dream-agent`) to find one moment in a client's week where a small change could improve coaching. For a requested build, Dream can implement and test a reversible local change. Keep ideas separate from deployed features. No spending, publishing or client outreach.
+
+Ask **Arden** (`business-risk-reviewer`) to spot legal risks and help prevent disputes before changing client promises, purchase or cancellation terms, health claims, consent or media sharing. Arden reviews fictional scenarios and public materials only. Arden is an AI reviewer without a law license and cannot give legal signoff, change an agreement, contact anyone or resolve a complaint on Rowan’s behalf.
 
 Every agent has `knowledge/<agent-id>/` containing `docs/` (dated official references) and `examples/` (worked examples, with `RESULTS.md` recording what was run). Each agent's **Before you answer** section makes it read that folder first.
 
@@ -70,6 +74,8 @@ Every change gets a reviewer **from a different specialty** before QA. Mandatory
 | fitness-product-designer (Mira) | ui-designer-apple-liquid-glass (Sable) | Wren, if navigation or tap paths change |
 | fitness-ux-writer (Jules) | ux-designer-apple-hig (Wren) | Dalia, if scope or check-in wording is involved |
 | coaching-finance-analyst (Ellis) | payments-engineer (Hollis) | Rowan decides every price, plan or paid tier |
+| dream-agent (Dream) | coaching-product-specialist (Dalia) | Wren reviews the interaction. Vera reviews privacy changes. Ellis reviews new costs. |
+| business-risk-reviewer (Arden) | orchestrator (Maren) | Hollis checks payment records, Vera and Juno check privacy and media, Wren checks accessibility and Dalia checks coaching scope. Refer legal judgments to qualified counsel and coverage questions to the insurer through Rowan. |
 
 - A reviewer reports findings as **blocking** or **non-blocking**. The author fixes blocking findings, and the reviewer re-checks.
 - Nobody approves their own work. Quinn (QA) runs the tests last and reports exact results.

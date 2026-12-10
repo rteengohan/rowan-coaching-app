@@ -38,8 +38,7 @@ export function Sessions(p: { store?: DemoStore } = {}) {
 
       <Card title="Video calls">
         <p>
-          Private 1:1 calls and invitation-only group calls are planned to open inside the app, with no Zoom needed. In this sample week no
-          video provider is connected, so no call can start. <StatusBadge label="Needs account" />
+          Video calls are unavailable in this sample week. You can still add questions to discuss with Rowan.
         </p>
         {coach ? (
           <fieldset className="stack">
@@ -65,7 +64,7 @@ export function Sessions(p: { store?: DemoStore } = {}) {
             ))}
           </fieldset>
         ) : (
-          <p className="muted">Coach Rowan invites you to each call. You'll join from here once calls are set up.</p>
+          <p className="muted"><Link to="/demo/agenda">Review your call agenda</Link></p>
         )}
         {coach ? (
           <Button type="button" variant="secondary" data-testid="call-start" onClick={() => void startCall()}>
@@ -77,13 +76,9 @@ export function Sessions(p: { store?: DemoStore } = {}) {
             {result.status === "created" ? "Call room created." : result.message}
           </p>
         ) : null}
-        <p className="muted">
-          What it would take: a video provider account and Rowan's approval. Ellis's estimate for the fictional three-person pilot is about 1,200
-          participant-minutes a month, inside the supplied included amount, with no automatic spending cap.
-        </p>
       </Card>
 
-      <Card title="Your sessions package">
+      <Card title={coach ? "Juniper’s sessions" : "Your training package"}>
         {pkg ? (
           <div className="stack" data-testid="package">
             <p>

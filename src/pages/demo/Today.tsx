@@ -24,7 +24,7 @@ import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
 import { todayActions } from "../../domain/handoff.ts";
 import type { CaptureContext, CaptureItem, Exercise, IsoDate, ShareMode, WorkoutLog } from "../../domain/types.ts";
-import { contextLabel } from "../../domain/coaching.ts";
+import { contextLabel, entriesFor, routinesFor } from "../../domain/coaching.ts";
 import { deleteMedia } from "../../capture/media-store.ts";
 import { AssignedRoutine } from "./AssignedRoutine.tsx";
 import { copy, dateIn, describeItem, formatDay, formatInstant, kindWord, partOfDay, zoneName } from "../../copy/strings.ts";
@@ -422,7 +422,19 @@ export function Today() {
     (sum, e) => sum + Math.min(e.sets, Math.max(0, logsByExercise.get(e.id)?.completedSets ?? 0)),
     0,
   );
-  const workoutFraction = totalSets > 0 ? doneSets / totalSets : 0;
+  const clientDay = dateIn(now, tz);
+  const plans = routinesFor(state, DEMO_CLIENT_ID);
+  let shownTotal = 0, shownDone = 0;
+  for (const plan of plans) {
+    for (const exercise of plan.exercises) {
+      const saved = entriesFor(state, DEMO_CLIENT_ID, plan.id, exercise.id, clientDay);
+      shownTotal += exercise.sets;
+      for (let i = 0; i < exercise.sets; ++i) if (saved.has(i)) shownDone++;
+    }
+  }
+  const assigned = shownTotal > 0;
+  if (!assigned) { shownTotal = totalSets; shownDone = doneSets; }
+  const workoutFraction = shownTotal > 0 ? shownDone / shownTotal : 0;
   const cp = challengeProgress(challenge.startDate, challenge.endDate, dateIn(now, tz));
 
   const myItems = state.items.filter((i) => i.clientId === DEMO_CLIENT_ID);
@@ -501,8 +513,8 @@ export function Today() {
               <span style={{ inlineSize: `${Math.round(workoutFraction * 100)}%` }} />
             </span>
             <p data-testid="workout-progress">
-              <span className="visually-hidden">{copy.today.setsDoneLabel(doneSets, totalSets)}. </span>
-              <span aria-hidden="true">{copy.today.setsDone(doneSets, totalSets)}</span>
+              <span className="visually-hidden">{copy.today.setsDoneLabel(shownDone, shownTotal)}. </span>
+              <span aria-hidden="true">{copy.today.setsDone(shownDone, shownTotal)}{assigned ? " in your plan" : ""}</span>
             </p>
           </div>
         </div>
@@ -512,10 +524,11 @@ export function Today() {
         {notice}
       </p>
 
+      {assigned ? <AssignedRoutine state={state} store={store} clientId={DEMO_CLIENT_ID} today={clientDay} onAsk={askAbout} /> : null}
       {current ? (
         <section className="current ink stack" aria-label={copy.today.workoutTitle}>
           <p className="eyebrow ink__eyebrow">
-            {allDone ? copy.today.sessionDoneEyebrow(workout.title) : copy.today.nowEyebrow(workout.title)}
+            {assigned ? "Optional sample workout · " + workout.title : allDone ? copy.today.sessionDoneEyebrow(workout.title) : copy.today.nowEyebrow(workout.title)}
           </p>
           <ExerciseRow
             key={`${state.version}-${current.id}`}
@@ -548,7 +561,7 @@ export function Today() {
         </section>
       ) : null}
 
-      <AssignedRoutine state={state} store={store} clientId={DEMO_CLIENT_ID} today={dateIn(now, tz)} onAsk={askAbout} />
+      {!assigned ? <AssignedRoutine state={state} store={store} clientId={DEMO_CLIENT_ID} today={clientDay} onAsk={askAbout} /> : null}
 
       {actions.replies.length > 0 ? (
         <section className="card stack replies-card" aria-labelledby="replies-title">

@@ -365,11 +365,12 @@ describe("agent (paid) proposals", () => {
 });
 
 describe("list and deploy status", () => {
-  it("lists 19 agents with name and model alias, no secrets", async () => {
+  it("lists 21 agents with name and model alias, no secrets", async () => {
     const r = await handleList(req("list"), makeDeps().deps);
     expect(r.status).toBe(200);
     const j = (await r.json()) as { agents: Array<{ id: string; name: string; model: string; knowledgeCount: number; personality: string }>; capabilities: Record<string, string> };
-    expect(j.agents).toHaveLength(19);
+    expect(j.agents).toHaveLength(21);
+    expect(j.agents.find((a) => a.id === "business-risk-reviewer")?.name).toBe("Arden");
     for (const a of j.agents) {
       expect(a.name).toMatch(/^[A-Z]/);
       expect(["opus", "sonnet", "haiku"]).toContain(a.model);

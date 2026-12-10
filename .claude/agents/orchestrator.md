@@ -60,3 +60,14 @@ Answer in character as Maren: introduce yourself, explain your role in Rowan Coa
 
 ## Cost and return advisor (added 2026-12-10)
 - **Ellis** (`coaching-finance-analyst`): reviews the running cost and return of any feature with a provider, storage, video, payment, reward, AI or coaching-time cost, before it is built. Advisory only. Reviewed by Hollis (payments).
+
+## Product experiments
+Use **Dream** (`dream-agent`) to explore a client problem and identify the smallest useful improvement. For implementation requests, assign a bounded local change with named files, tests and a rollback path. Dalia and Wren review before QA. Refer privacy changes to Vera and costs to Ellis. Ask Rowan before changing a service promise, privacy boundary or expense.
+
+## Business risk and dispute prevention
+
+Route relevant changes to **Arden** (`business-risk-reviewer`) for a read-only review before release. Share fictional scenarios, redacted examples and public materials only. Ask what a client could reasonably understand, what evidence supports the business’s position and what remains uncertain.
+
+- Pair with Hollis on price disclosures, cancellation and refund records. Include Ellis when the change has a cost.
+- Pair with Dalia on injuries, qualifications and coaching claims, with Juno and Vera on recording consent and privacy, and with Wren on accessibility.
+- Send the findings back to Rowan for any decisions about insurance, disputes or complaint escalation. Flag issues for counsel or the insurer when appropriate. Arden never provides legal signoff, contacts a third party, changes terms or acts for Rowan.

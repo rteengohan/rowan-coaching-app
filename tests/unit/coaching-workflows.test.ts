@@ -89,7 +89,10 @@ describe("What Would Rowan Do? numbers", () => {
     portion: { amount: 1, unit: "serving" }, nutrients: { energyKcal: kcal, protein: null, carbs: null, fat: null }, isEstimate: true,
   });
   it("counts unknown calories instead of treating them as zero", () => {
-    expect(foodNumbers([e(500), e(null), e(250.4)], 2000)).toEqual({ targetKcal: 2000, loggedKcal: 750, unknownEntries: 1, remainingKcal: 1250 });
+      expect(foodNumbers([e(500), e(null), e(250.4)], 2000)).toEqual({ targetKcal: 2000, loggedKcal: 750, unknownEntries: 1, estimatedEntries: 2, remainingKcal: null });
+    });
+    it("labels estimates without changing the value of confirmed entries", () => {
+      expect(foodNumbers([{...e(1100), isEstimate:false}, e(300)], 2000)).toEqual({targetKcal:2000,loggedKcal:1400,unknownEntries:0,estimatedEntries:1,remainingKcal:600});
   });
   it("has no remaining amount without a self-entered target", () => {
     expect(foodNumbers([e(300)], null).remainingKcal).toBeNull();

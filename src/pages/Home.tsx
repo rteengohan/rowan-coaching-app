@@ -4,7 +4,8 @@
  * sample-session preview built from the seed workout and the bundled sample clip (no stock
  * dashboard, no fake numbers). Benefits follow; the honest-status labels sit at the bottom.
  */
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider.tsx";
 import { Button, Card, StatusBadge } from "../ui/index.ts";
 import { useDemo } from "../demo/useDemo.ts";
 import { seedWeek } from "../demo/seed.ts";
@@ -70,6 +71,11 @@ export function Home() {
   const { store } = useDemo();
   const navigate = useNavigate();
   const start = useAsyncAction();
+  const auth = useAuth();
+  const installed = new URLSearchParams(useLocation().search).get("source")==="pwa";
+  if (installed && auth.status==="loading") return <p className="page" role="status">Opening your calendar…</p>;
+  if (installed && auth.status==="signed_in" && auth.userId) return <Navigate to="/app" replace/>;
+  if (installed && auth.status==="signed_out") return <Navigate to="/auth/sign-in" replace/>;
 
   return (
     <div className="page home">
@@ -81,6 +87,7 @@ export function Home() {
           </h1>
           <p className="lede">{copy.home.lede}</p>
           <div className="hero__actions stack">
+            <p>{auth.status==="signed_in" ? <Link to="/app">My training</Link> : <Link to="/auth/sign-in">Sign in to my training</Link>} · <Link to="/demo/calendar">Try the calendar</Link></p>
             <Button
               type="button"
               variant="primary"

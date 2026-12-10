@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { poundLoad } from "../../domain/pounds.ts";
 import { Button } from "../../ui/index.ts";
 import { MediaPreview } from "../../capture/MediaPreview.tsx";
 import { SAMPLE_CLIP_REF } from "../../capture/media-store.ts";
@@ -41,7 +42,8 @@ function SetRow(p: {
   entry: SetEntry | undefined;
   onAsk(ctx: CaptureContext): void;
 }) {
-  const { ex, entry } = p;
+  const ex = poundLoad(p.ex);
+  const entry = p.entry && poundLoad(p.entry);
   const [editing, setEditing] = useState(!entry);
   const [reps, setReps] = useState(entry ? String(entry.reps) : "");
   const [unit, setUnit] = useState<LoadUnit>(entry?.unit ?? ex.unit);
@@ -120,7 +122,6 @@ function SetRow(p: {
           <label className="mini-field">
             <span>{copy.unit}</span>
             <select data-testid={`routine-unit-${tid}`} value={unit} onChange={(e) => setUnit(e.target.value as LoadUnit)}>
-              <option value="kg">kg</option>
               <option value="lb">lb</option>
               <option value="bodyweight">bodyweight</option>
             </select>
@@ -128,7 +129,7 @@ function SetRow(p: {
           {unit !== "bodyweight" ? (
             <label className="mini-field">
               <span>{copy.load}</span>
-              <input type="number" inputMode="decimal" min={0} step="0.5" data-testid={`routine-load-${tid}`} value={load} onChange={(e) => setLoad(e.target.value)} />
+              <input type="number" inputMode="decimal" min={0} step="any" data-testid={`routine-load-${tid}`} value={load} onChange={(e) => setLoad(e.target.value)} />
             </label>
           ) : null}
           <Button type="button" variant="primary" data-testid={`routine-save-${tid}`} disabled={action.busy} onClick={() => void save()}>
@@ -196,7 +197,7 @@ export function AssignedRoutine(p: { state: DemoState; store: DemoStore; clientI
                   <ol className="stack set-list">
                     {Array.from({ length: ex.sets }, (_, i) => (
                       <SetRow
-                        key={`${p.state.version}-${ex.id}-${i}-${done.get(i)?.id ?? "none"}`}
+                        key={`${p.today}-${r.id}-${ex.id}-${i}-${done.get(i)?.id ?? "none"}`}
                         store={p.store}
                         routine={r}
                         ex={ex}

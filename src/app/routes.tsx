@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { Shell } from "./Shell.tsx";
+import { PersonalTraining, PracticeCalendar, SampleCalendar } from "../pilot/Pilot.tsx";
 import { Home } from "../pages/Home.tsx";
 import { Today as DemoToday } from "../pages/demo/Today.tsx";
 import { CoachInbox as DemoInbox } from "../pages/demo/CoachInbox.tsx";
@@ -58,6 +59,9 @@ function stub(title: string, note?: string) {
 const NotFound = stub("Page not found", "Check the address, or go back to the start.");
 
 export const routes: RouteObject[] = [
+  { path: "/app", element: <RequireAuth><PersonalTraining /></RequireAuth> },
+  { path: "/demo/calendar", element: <SampleCalendar /> },
+  { path: "/demo/practice", element: <PracticeCalendar /> },
   {
     path: "/",
     element: <Shell />,
@@ -94,7 +98,7 @@ export const routes: RouteObject[] = [
       { path: "auth/callback", element: <AuthCallback /> },
 
       // Protected: fail closed
-      { path: "app", element: <RequireAuth><AppHome /></RequireAuth> },
+      { path: "app/access", element: <RequireAuth requireSuperAdmin><AppHome /></RequireAuth> },
       { path: "app/account", element: <RequireAuth><Account /></RequireAuth> },
       { path: "app/*", element: <RequireAuth><NotFound /></RequireAuth> },
       { path: "agents", element: <RequireAuth requireSuperAdmin><AgentsConsole /></RequireAuth> },

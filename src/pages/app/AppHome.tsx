@@ -13,7 +13,8 @@ export function AppHome() {
   const role = (on: boolean | undefined) => (on ? "Verified for this account" : "Not on this account");
   return (
     <div className="page stack">
-      <h1>Your coaching</h1>
+      <h1>Developer access</h1>
+      <Link to="/app">My training</Link>
       <p data-testid="signed-in-email">
         Signed in as {auth.email ?? "your account"} <StatusBadge label="Live" />
       </p>
@@ -30,7 +31,7 @@ export function AppHome() {
       </Card>
       <Card title="Coaching features">
         <p data-testid="client-data-status">
-          Real client records, messages, media and payments are not stored for real accounts in this class build. The full weekly
+          My training saves logs and media in this browser only. Client sync and real payments are off. The full weekly
           handoff runs in the <Link to="/demo/today">sample week</Link> with fictional data on this device only.{" "}
           <StatusBadge label="Sandbox/Test" />
         </p>

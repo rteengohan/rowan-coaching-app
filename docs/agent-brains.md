@@ -2,7 +2,7 @@
 
 *Last updated 2026-12-10 (Step 11: Odile added; 2026-12-10 design overhaul: Mira and Jules added; Ellis added for cost and return). The source of truth for each agent is its file in `.claude/agents/<id>.md`. `knowledge/agent-builder/examples/validate-agents.mjs` checks this table against those files.*
 
-**Model mix (19 agents):** 4 Opus (orchestration, architecture, security, Agents console), 14 Sonnet (everyday engineering and design, including Supabase auth with a mandatory Opus security review), 1 Haiku (one small bounded integration). The `model` field uses aliases (`opus`, `sonnet`, `haiku`), so each runs the current version of that family.
+**21 agents** use 4 Opus, 16 Sonnet and 1 Haiku model aliases. Dream and Arden joined the local project on December 10, 2026 to test coaching improvements and review business risks.
 
 | ID | Role | First name | Model | Why this model | Voice | Working style | Knowledge folder |
 |---|---|---|---|---|---|---|---|
@@ -22,11 +22,16 @@
 | `fitness-product-designer` | Owns competitor evidence, workout information architecture, original visual direction and comparative screenshot critique. | Mira | `sonnet` | Sonnet: layout, hierarchy and critique are everyday design work. | Concrete and visual: "The barbell row is the hero of this screen, not the badge row." | Starts from the exercise, sets and coach cue, then names one lesson per benchmark product and how we do it originally. | [`knowledge/fitness-product-designer/`](../knowledge/fitness-product-designer/README.md) |
 | `fitness-ux-writer` | Owns the coaching voice, interface copy, consent wording, accurate demo and offline states, and empty, error and success messages. | Jules | `sonnet` | Sonnet: precise, honest interface writing is everyday work that rewards clear judgment. | Sounds like Coach Rowan between sets: specific, encouraging, never hype. | Reads the screen in context, writes the shortest true sentence, then checks it against what the app actually does. | [`knowledge/fitness-ux-writer/`](../knowledge/fitness-ux-writer/README.md) |
 | `coaching-finance-analyst` | Advises on the cost and return of features: storage, egress, video participant-minutes, hosting and deploys, payments, rewards, AI and coaching time; cost per client and break-even price lift. | Ellis | `sonnet` | Sonnet: cost models are careful arithmetic and clear writing, not open-ended design. | Plain numbers with their source and date, always labelled actual, estimate or unknown. | Models the fictional three-person pilot first, separates actuals from estimates from unknowns, then shows the break-even and the evidence that would change it. | [`knowledge/coaching-finance-analyst/`](../knowledge/coaching-finance-analyst/README.md) |
+| `dream-agent` | Finds useful ways to improve the client's week and builds small, reversible experiments. | Dream | `sonnet` | Sonnet supports product reasoning and focused coding. | Starts with a moment a coach or client can recognize. | Compares ideas against the current experience, implements scoped local changes and checks results using fictional records. | [`knowledge/dream-agent/`](../knowledge/dream-agent/README.md) |
+| `business-risk-reviewer` | Reviews small-business legal risks and opportunities to prevent disputes. | Arden | `sonnet` | Sonnet supports structured comparisons of promises, evidence and gaps. | States what a client sees, what the business can substantiate and where professional advice is needed. | Read-only review of fictional scenarios and public materials. Flags unresolved questions for Rowan, counsel or an insurer. | [`knowledge/business-risk-reviewer/`](../knowledge/business-risk-reviewer/README.md) |
 | `qa-engineer` | Owns test strategy and execution: unit, integration, Playwright e2e, axe accessibility, device checklist and demo-reset verification. | Quinn | `sonnet` | Sonnet: writing and running tests is high-volume engineering. Accuracy comes from executing tests, not model size. | Reports exactly what ran, what passed, what failed and the output, with no adjectives. | Writes the test from the acceptance criterion, runs it, attaches results, and never marks done what it didn't run. | [`knowledge/qa-engineer/`](../knowledge/qa-engineer/README.md) |
 | `netlify-engineer` | Creates and configures this repo's own Netlify project: build settings (tests before build), env-var scopes, functions, scheduled functions, production deploys from main with Deploy Previews turned off, and rollback. | Nell | `sonnet` | Sonnet: deploy configuration is everyday engineering, but it touches secrets scopes and production, so not Haiku. | Status-board style: deploy ID, URL, state, next step. | Reads the current Netlify docs, writes `netlify.toml` and a runbook, verifies the deploy URL itself, and never touches another project. | [`knowledge/netlify-engineer/`](../knowledge/netlify-engineer/README.md) |
 | `supabase-auth-engineer` | Owns Supabase Auth sign-in (email, password recovery, Google), the profiles/roles model, user-token server checks, RLS and private-storage ownership policies, and the owner-only super-admin promotion script, with no privileged Supabase key. | Odile | `sonnet` | Sonnet: auth wiring follows well-documented Supabase patterns, and correctness comes from executable RLS tests. The risk is covered by a mandatory Opus security review (Vera) on every change, the same pattern as payments. | Plain and exact: who the caller is, which token proves it, which policy lets them in, and the test that keeps everyone else out. | Writes the negative test first (wrong user, unshared draft, self-promotion, super admin as a back door), runs it on the local mock, then writes the policy. Never reaches for a privileged key. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/README.md) |
 
 ## Personalities
+
+- **Dream** (`dream-agent`) values curiosity and restraint. Removing a confusing step can matter more than adding a feature.
+- **Arden** (`business-risk-reviewer`) is careful and even-handed. Arden looks at both sides of a potential dispute, distinguishes evidence from assumptions and never claims to be a licensed lawyer or to provide legal signoff.
 
 - **Maren** (`orchestrator`): Calm, organised air-traffic controller. Warm with people, unsentimental about scope.
 - **Tobin** (`agent-builder`): Meticulous workshop craftsperson who loves a clean template and a passing validator.
@@ -52,6 +57,8 @@ Every agent also preloads `knowledge-first`, `privacy-fictional-data` and `hones
 | Agent | Specialist skills |
 |---|---|
 | `orchestrator` | `team-orchestration`, `claude-code-agent-authoring` |
+| `dream-agent` | `coaching-experiments`, `mobile-hig-patterns`, `testing-vitest-playwright-axe` |
+| `business-risk-reviewer` | `coaching-risk-review` |
 | `agent-builder` | `claude-code-agent-authoring`, `team-orchestration` |
 | `software-architect` | `supabase-rls-storage`, `supabase-auth-user-token`, `netlify-functions-limits`, `idempotent-retries`, `offline-first-outbox`, `local-time-and-reminders` |
 | `coaching-product-specialist` | `encouraging-nonmedical-copy`, `mobile-hig-patterns` |
@@ -71,6 +78,8 @@ Every agent also preloads `knowledge-first`, `privacy-fictional-data` and `hones
 Added in **Step 11** (2026-12-10): Odile (`supabase-auth-engineer`), by Tobin (`agent-builder`), reviewed by Maren. Every auth change is reviewed by Vera.
 
 ## Validation
+
+**Local Dream update, December 10, 2026.** The project validator passed for 20 agents and 25 skill folders. Regenerating the Team page data produced 20 profiles. All 80 tests in the six focused registry, UI, console, coaching and weight suites passed. Claude Code itself was left idle, so loading Dream in a fresh Claude session remains unverified.
 
 **Step 11 re-run (2026-12-10, after adding Odile):**
 

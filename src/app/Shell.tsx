@@ -37,6 +37,7 @@ const NAV: readonly NavItem[] = [
 
 /** Every sample-week screen, so the whole demo is reachable from the demo bar. */
 const DEMO_SECTIONS: readonly { to: string; label: string }[] = [
+  { to: "/demo/calendar", label: "Calendar" },
   { to: "/demo/today", label: "Today" },
   { to: "/demo/check-in", label: "Check-in" },
   { to: "/demo/progress", label: "Progress" },

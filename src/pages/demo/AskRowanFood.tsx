@@ -16,7 +16,7 @@ import { ItemContext } from "./ItemContext.tsx";
 
 const copy = {
   title: "What Would Rowan Do?",
-  lede: "Ask Coach Rowan about a meal or a menu. Any reply comes from Coach Rowan personally; this app doesn't guess calories from a photo.",
+  lede: "Choosing what to eat? Send Rowan a question, a menu or a photo. You decide whether to include your food totals.",
   describe: "What are you deciding about?",
   describeHint: "For example: dinner out tonight, choosing between the pasta and the grilled fish.",
   photo: "Add a food photo or screenshot (optional)",
@@ -29,7 +29,7 @@ const copy = {
   saveForCall: "Save for our call",
   keepDraft: "Keep as private draft",
   sampleNote: "Sample week: this goes to the demo Coach view in this browser on this device. Nobody else receives it.",
-  sent: "Sent to the demo Coach view. Coach Rowan can reply on Today.",
+  sent: "Sent to the demo Coach view. Look for Rowan’s reply on Today.",
   saved: "Saved for your call. Coach Rowan sees it in the inbox; it joins the agenda if Coach Rowan flags it.",
   drafted: "Kept as a private draft. Only you can see it on this device.",
   failed: "That didn't save. Your question is still here. Try again.",
@@ -47,7 +47,8 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
   const fileRef = useRef<HTMLInputElement>(null);
 
   const todays = p.state.foodEntries.filter((e) => e.clientId === DEMO_CLIENT_ID && p.todayOf(e.loggedAt) === p.today);
-  const targetNum = target.trim() === "" || !(Number(target) > 0) ? null : Math.round(Number(target));
+  const targetNum = target.trim() !== "" && Number.isSafeInteger(Number(target)) && Number(target) > 0 ? Number(target) : null;
+  const invalidTarget = includeNumbers && target.trim() !== "" && targetNum === null;
   const context: FoodShareContext | null = text.trim()
     ? { description: text.trim(), ...(includeNumbers ? { numbers: foodNumbers(todays, targetNum) } : {}) }
     : null;
@@ -64,7 +65,7 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
   }
 
   function submit(mode: ShareMode | "draft") {
-    if (!context) return;
+    if (!context || invalidTarget) return;
     const id = newId();
     return action.run(async () => {
       await p.store.saveDraft({
@@ -123,14 +124,15 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
       </label>
       {includeNumbers ? (
         <Field label={copy.target}>
-          <input type="number" inputMode="numeric" min={0} data-testid="wwrd-target" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <input type="number" inputMode="numeric" min={1} aria-invalid={invalidTarget} data-testid="wwrd-target" value={target} onChange={(e) => setTarget(e.target.value)} />
         </Field>
       ) : null}
+      {invalidTarget ? <p role="alert">Enter a positive whole number or leave your target blank.</p> : null}
       <section className="stack wwrd-preview" aria-labelledby="wwrd-preview-title" data-testid="wwrd-preview">
         <h3 id="wwrd-preview-title">{copy.preview}</h3>
         {context ? (
           <>
-            <ItemContext context={{ food: context }} />
+            <ItemContext context={{ food: context }} showQuestion />
             {photo ? <p className="muted">Plus the photo above.</p> : null}
           </>
         ) : (
@@ -141,13 +143,13 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
         {copy.sampleNote} <StatusBadge label="Sandbox/Test" />
       </p>
       <div className="stack">
-        <Button type="button" variant="primary" block data-testid="wwrd-send" disabled={!context || action.busy} onClick={() => void submit("send_now")}>
+        <Button type="button" variant="primary" block data-testid="wwrd-send" disabled={!context || invalidTarget || action.busy} onClick={() => void submit("send_now")}>
           {copy.sendNow}
         </Button>
-        <Button type="button" variant="secondary" block data-testid="wwrd-save-call" disabled={!context || action.busy} onClick={() => void submit("save_for_call")}>
+        <Button type="button" variant="secondary" block data-testid="wwrd-save-call" disabled={!context || invalidTarget || action.busy} onClick={() => void submit("save_for_call")}>
           {copy.saveForCall}
         </Button>
-        <Button type="button" variant="ghost" block data-testid="wwrd-draft" disabled={!context || action.busy} onClick={() => void submit("draft")}>
+        <Button type="button" variant="ghost" block data-testid="wwrd-draft" disabled={!context || invalidTarget || action.busy} onClick={() => void submit("draft")}>
           {copy.keepDraft}
         </Button>
       </div>

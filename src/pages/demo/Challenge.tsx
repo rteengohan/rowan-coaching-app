@@ -215,7 +215,7 @@ export function Challenge(p: { store?: DemoStore } = {}) {
       <Card title={copy.weekTitle}>
         <p>
           Stuck during the week? Use <Link to="/demo/today">Ask Rowan on Today</Link> for training, or{" "}
-          <Link to="/demo/food">What Would Rowan Do? on Food</Link> for meals. Coach Rowan can reply on Today, and anything Coach Rowan flags joins your{" "}
+            <Link to="/demo/food">What Would Rowan Do? on Food</Link> for meals. You’ll see replies on Today. Questions Rowan flags appear on your{" "}
           <Link to="/demo/agenda">call Agenda</Link>.
         </p>
       </Card>

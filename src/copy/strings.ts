@@ -298,7 +298,7 @@ export const copy = {
     questionLabel: "Question",
     noQuestion: "No question added. The clip speaks for itself.",
     replyLabel: (name: string) => `Reply to ${name}`,
-    replyHint: "Answer the question and clip above. Plain and kind is perfect.",
+    replyHint: "Share one clear next step. Your reply appears on the client’s Today screen.",
     replySend: "Send",
     replySending: "Sending…",
     replySent: "Your replies",

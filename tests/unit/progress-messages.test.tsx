@@ -32,7 +32,7 @@ describe("Progress", () => {
 
     // Add one weigh-in with a unit, then hide the section again.
     fireEvent.change(screen.getByTestId("weighin-value"), { target: { value: "68.5" } });
-    fireEvent.change(screen.getByTestId("weighin-unit"), { target: { value: "lb" } });
+    expect(screen.queryByTestId("weighin-unit")).toBeNull();
     fireEvent.click(screen.getByTestId("weighin-add"));
     await waitFor(() => expect(screen.getAllByTestId("weighin-row")).toHaveLength(1));
     expect(screen.getByTestId("weighin-row").textContent).toContain("68.5 lb");
@@ -41,6 +41,15 @@ describe("Progress", () => {
     expect(await screen.findByTestId("weighins-off")).toBeTruthy();
     // Hiding keeps the entry on the device.
     expect((await store.load()).weighIns).toHaveLength(1);
+  });
+
+  it("shows a previous metric weigh-in in pounds without overwriting the source", async () => {
+    const store = freshStore();
+    await store.setPrefs({ weighInsEnabled: true });
+    await store.upsert("weighIns", { id: "legacy", clientId: seedWeek.client.id, value: 70.5, unit: "kg", measuredAt: "2026-12-08T10:00:00Z" });
+    render(<MemoryRouter><Progress store={store} /></MemoryRouter>);
+    expect((await screen.findByTestId("weighin-row")).textContent).toContain("155.4 lb");
+    expect((await store.load()).weighIns[0]).toMatchObject({ value: 70.5, unit: "kg" });
   });
 
   it("persists a challenge check-off and does not duplicate it on a double click", async () => {

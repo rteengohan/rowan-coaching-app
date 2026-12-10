@@ -1,0 +1,134 @@
+.jk .gym-log {
+  max-width: 760px;
+  width: 100%;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.jk .gym-log button:where(:not(.jk-capture *)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  background: transparent;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+  color: var(--green);
+  font-size: .9rem;
+}
+.jk .gym-log button:where(:not(.jk-capture *)):disabled { opacity: .55; cursor: default; }
+.jk .gym-log button:where(:not(.jk-capture *)):hover:not(:disabled) { text-decoration: underline; }
+.jk .gym-tools, .jk .gym-name, .jk .gym-timer, .jk .gym-total, .jk .gym-add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.jk .gym-tools { color: var(--muted); font-size: .92rem; }
+.jk .gym-log button.gym-back { padding-left: 0; font-size: 1rem; }
+.jk .gym-title {
+  background: var(--ink);
+  color: #fff;
+  padding: clamp(16px, 4vw, 24px);
+  border-radius: 20px;
+}
+.jk .gym-title h1 { color: inherit; font-size: clamp(1.45rem,5.7vw,2.1rem); line-height: 1.15; }
+.jk .gym-title p { color: #e9f5ee; margin-top: 7px; font-size: .94rem; }
+.jk .gym-title progress {
+  display: block;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: #46615b;
+  border-radius: 5px;
+  height: 6px;
+  margin: 12px 0 14px;
+  overflow: hidden;
+}
+.jk .gym-title progress::-webkit-progress-bar { background: #46615b; }
+.jk .gym-title progress::-webkit-progress-value { background: var(--lime); }
+.jk .gym-title progress::-moz-progress-bar { background: var(--lime); }
+.jk .gym-total { justify-content: flex-start; gap: 10px 24px; color: #e9f5ee; }
+.jk .gym-total b { color: var(--lime); }
+.jk .gym-timer { font-size: .92rem; }
+.jk .gym-timer strong { flex: 1; }
+.jk .gym-timer button { border: 1px solid #708984; background: #29423d; color: #fff; min-width: 52px; }
+.jk .gym-lift {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(12px, 3.5vw, 22px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  gap: 10px;
+}
+.jk .gym-name { justify-content: start; flex-wrap: nowrap; gap: 10px; }
+.jk .gym-name span {
+  background: var(--lime);
+  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: .84rem;
+  font-weight: 800;
+}
+.jk .gym-name h2 { color: var(--ink); font-size: clamp(1.06rem, 4vw, 1.28rem); }
+.jk .gym-hint { color: var(--muted); font-size: .88rem; }
+.jk .gym-goal { color: var(--ink); font-size: .93rem; }
+.jk .gym-sets { display: grid; gap: 4px; }
+.jk .gym-row {
+  display: grid;
+  grid-template-columns: minmax(22px,.5fr) minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.15fr) 44px;
+  align-items: center;
+  gap: clamp(4px,1vw,10px);
+  text-align: center;
+  font-size: .92rem;
+  padding: 3px;
+  border-radius: 12px;
+  color: var(--ink);
+}
+.jk .gym-row span { color: var(--muted); font-size: .82rem; }
+.jk .gym-head span { font-weight: 650; }
+.jk .gym-row.gym-checked { background: #e6f5e9; }
+.jk .gym-log .gym-row input {
+  text-align: center;
+  min-height: 44px;
+  padding: 5px 1px;
+  font-size: 1.03rem;
+  font-weight: 650;
+  background: #f4f7f5;
+  color: var(--ink);
+  border: 1px solid #b8cdc6;
+  border-radius: 10px;
+  min-width: 0;
+}
+.jk .gym-log .gym-row input[aria-invalid="true"] { border-color: #ac3b35; }
+.jk .gym-log .gym-row.gym-checked input { border-color: transparent; background: transparent; }
+.jk .gym-log .gym-row .gym-check { background: #eaf0ed; color: #496159; font-size: 1.15rem; width: 44px; }
+.jk .gym-log .gym-row .gym-check[aria-pressed="true"] { background: var(--green); color: #fff; }
+.jk .gym-log .gym-copy { padding: 0; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; }
+.jk .gym-log .gym-more { padding: 6px 14px; background: #edf4ef; }
+.jk .gym-log .gym-undo { background: #eef4fc; color: #244e73; }
+.jk .gym-add { border: 1px dashed #93aba1; padding: 12px; border-radius: 15px; }
+.jk .gym-add input { flex: 1 1 120px; min-width: 100px; }
+.jk .gym-log .gym-solid { min-height: 50px; padding-inline: 18px; background: var(--green); color: #fff; font-size: 1rem; }
+.jk .gym-extras { border-top: 1px solid var(--line); }
+.jk .gym-extras summary { padding: 12px 0; cursor: pointer; font-size: .91rem; font-weight: 600; color: var(--green); }
+.jk .gym-log .gym-warning { color: #8b2b27; border-radius: 10px; padding: 10px; background: #fff0ef; font-size: .93rem; }
+@media (max-width: 360px) {
+  .jk .gym-lift { padding-inline: 8px; }
+  .jk .gym-log .gym-row span, .jk .gym-log .gym-row .gym-copy { font-size: .75rem; }
+  .jk .gym-timer { gap: 5px; font-size: .85rem; }
+  .jk .gym-log .gym-timer button { min-width: 44px; }
+}
