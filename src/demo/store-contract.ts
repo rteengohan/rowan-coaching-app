@@ -30,6 +30,11 @@ import type {
   Uuid,
   WeighIn,
   WorkoutLog,
+  ChallengeEnrollment,
+  RewardGrant,
+  Routine,
+  SessionPackage,
+  SetEntry,
 } from "../domain/types.ts";
 
 /** Demo-view only. Not an auth role. */
@@ -54,6 +59,12 @@ export interface DemoState {
   reminders: Reminder[];
   challengeCheckins: ChallengeCheckin[];
   checkinSubmissions: CheckinSubmission[];
+  /* Coaching workflows (prototype). Migrated in place like the Wave 2 keys. */
+  routines: Routine[];
+  setEntries: SetEntry[];
+  challengeEnrollments: ChallengeEnrollment[];
+  rewards: RewardGrant[];
+  packages: SessionPackage[];
   prefs: DemoPrefs;
 }
 
@@ -85,6 +96,11 @@ export interface UpsertableCollections {
   reminders: Reminder;
   challengeCheckins: ChallengeCheckin;
   checkinSubmissions: CheckinSubmission;
+  routines: Routine;
+  setEntries: SetEntry;
+  challengeEnrollments: ChallengeEnrollment;
+  rewards: RewardGrant;
+  packages: SessionPackage;
 }
 export type UpsertableCollection = keyof UpsertableCollections;
 
@@ -110,6 +126,9 @@ export interface DemoStore {
    * returns it unchanged (same sharedAt, same mode) and creates no second record.
    */
   shareItem(id: Uuid, mode: ShareMode): Promise<CaptureItem>;
+
+  /** Delete a private draft (and nothing else). Rejects for shared items. Unknown ids are a no-op. */
+  discardDraft(id: Uuid): Promise<void>;
 
   /** Coach replies to a shared item. Rejects for drafts or unknown ids. */
   coachReply(itemId: Uuid, text: string, actionId?: Uuid): Promise<CoachAction>;

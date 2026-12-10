@@ -5,6 +5,8 @@
  * Weigh-ins are opt-in, off by default, private, and carry no judgement or medical copy.
  * `store` is an optional prop so tests can inject their own store; routes render <Progress />.
  */
+import { Link } from "react-router-dom";
+import { challengeDayId } from "../../domain/coaching.ts";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button, Card, Field, ProgressRing, StatusBadge } from "../../ui/index.ts";
@@ -207,15 +209,19 @@ function Goals() {
 function DayButton(p: { day: IsoDate; done: boolean; store: DemoStore }) {
   const action = useAsyncAction();
   const { challenge } = seedWeek;
+  // Days can be credited only once they've happened, in the client's own time zone.
+  const future = p.day > dateIn(new Date(), seedWeek.client.tz);
   function toggle() {
+    if (future) return;
     const next: ChallengeCheckin = {
-      id: checkinId(challenge.id, p.day),
+      id: challengeDayId(DEMO_CLIENT_ID, challenge.id, p.day),
       challengeId: challenge.id,
       day: p.day,
       done: !p.done,
       clientId: DEMO_CLIENT_ID,
     };
     return action.run(async () => {
+      await p.store.remove("challengeCheckins", checkinId(challenge.id, p.day)); // older id format, same day
       await p.store.upsert("challengeCheckins", next);
     }, copy.challengeFailed);
   }
@@ -227,7 +233,7 @@ function DayButton(p: { day: IsoDate; done: boolean; store: DemoStore }) {
         aria-pressed={p.done}
         aria-label={copy.challengeDayLabel(shortDay(p.day), p.done)}
         data-testid={`challenge-day-${p.day}`}
-        disabled={action.busy}
+        disabled={action.busy || future}
         onClick={() => void toggle()}
       >
         {shortDay(p.day)}
@@ -242,7 +248,8 @@ function Challenge(p: { state: DemoState; store: DemoStore }) {
   const days = daysBetween(challenge.startDate, challenge.endDate);
   const byDay = new Map<string, ChallengeCheckin>();
   for (const c of p.state.challengeCheckins) {
-    if (c.challengeId === challenge.id) byDay.set(c.day, c);
+    // Only this client's own days (other pilot clients' check-offs are never counted here).
+    if (c.challengeId === challenge.id && c.clientId === DEMO_CLIENT_ID) byDay.set(c.day, c);
   }
   const doneCount = days.filter((d) => byDay.get(d)?.done).length;
   const total = days.length;
@@ -260,6 +267,9 @@ function Challenge(p: { state: DemoState; store: DemoStore }) {
             </p>
           </div>
           <p className="muted">{copy.challengeHint}</p>
+          <p className="muted">
+            Want points, a reward and an optional leaderboard? <Link to="/demo/challenge">Join the consistency challenge</Link>.
+          </p>
           <ul className="cluster" data-testid="challenge-days">
             {days.map((day) => (
               <DayButton key={`${p.state.version}-${day}`} day={day} done={byDay.get(day)?.done === true} store={p.store} />

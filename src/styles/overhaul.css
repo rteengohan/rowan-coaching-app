@@ -653,3 +653,17 @@ p.notice::before {
   .today.page { --stack-gap: var(--sp-3); }
 }
 .session__challenge { margin-block: var(--sp-2); }
+
+/* ---------- Coaching workflows (prototype) ---------- */
+.set-list { list-style: none; padding: 0; }
+.set-row { padding: var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md, 12px); }
+.set-row__head { justify-content: space-between; }
+.set-row__inputs { align-items: end; }
+.mini-field { display: grid; gap: 4px; font-size: var(--fs-sm); }
+.mini-field input, .mini-field select { min-height: 44px; width: 6.5rem; }
+.routine-ex { border: 1px solid var(--c-border); border-radius: var(--r-md, 12px); padding: var(--sp-3); }
+.check { align-items: center; min-height: 44px; }
+.check input { width: 1.25rem; height: 1.25rem; }
+.item-context { border-left: 3px solid var(--c-primary); padding-left: var(--sp-3); }
+.wwrd-preview { border: 1px dashed var(--c-border); border-radius: var(--r-md, 12px); padding: var(--sp-3); }
+.challenge-days { list-style: none; padding: 0; }

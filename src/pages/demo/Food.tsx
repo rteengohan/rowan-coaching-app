@@ -12,6 +12,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Card, Field, StatusBadge } from "../../ui/index.ts";
 import { useDemo } from "../../demo/useDemo.ts";
+import { AskRowanFood } from "./AskRowanFood.tsx";
 import { DEMO_CLIENT_ID } from "../../demo/seed.ts";
 import { dateIn, formatInstant } from "../../copy/strings.ts";
 import { newId } from "../../app/demo-helpers.tsx";
@@ -182,6 +183,9 @@ export function Food() {
           Sandbox/Test: this demo saves to this device only. Food lookup is Live: it uses the keyless Open Food Facts API when it can be reached.
         </p>
       </header>
+      {state ? (
+        <AskRowanFood state={state} store={store} today={today} todayOf={(iso) => dateIn(new Date(iso), tz)} />
+      ) : null}
 
       <Card title="Look up a barcode">
         <form

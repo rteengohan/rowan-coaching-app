@@ -23,7 +23,10 @@ import { DEMO_CLIENT_ID, seedWeek } from "../../demo/seed.ts";
 import { useDemo } from "../../demo/useDemo.ts";
 import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
 import { todayActions } from "../../domain/handoff.ts";
-import type { CaptureItem, Exercise, IsoDate, ShareMode, WorkoutLog } from "../../domain/types.ts";
+import type { CaptureContext, CaptureItem, Exercise, IsoDate, ShareMode, WorkoutLog } from "../../domain/types.ts";
+import { contextLabel } from "../../domain/coaching.ts";
+import { deleteMedia } from "../../capture/media-store.ts";
+import { AssignedRoutine } from "./AssignedRoutine.tsx";
 import { copy, dateIn, describeItem, formatDay, formatInstant, kindWord, partOfDay, zoneName } from "../../copy/strings.ts";
 
 /* ---------- challenge progress ---------- */
@@ -186,17 +189,22 @@ function ExerciseRow(p: {
 interface PendingCapture {
   attachment: CaptureAttachment;
   draftId: string;
+  /** The exercise and set the question is about, when asked from a set. */
+  context?: CaptureContext;
+  /** A recorded or chosen clip is saved privately on this device as soon as it's attached. */
+  autoSaved?: boolean;
 }
 
-type ReviewOutcome = ShareMode | "draft";
+type ReviewOutcome = ShareMode | "draft" | "discarded";
 
 function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outcome: ReviewOutcome): void }) {
-  const { attachment, draftId } = p.pending;
+  const { attachment, draftId, context } = p.pending;
+  const about = contextLabel(context);
   const [note, setNote] = useState("");
   const [createdAt] = useState(() => new Date().toISOString());
   const action = useAsyncAction();
   const shared = useRef(false);
-  const lastOutcome = useRef<ReviewOutcome>("send_now");
+  const lastOutcome = useRef<Exclude<ReviewOutcome, "discarded">>("send_now");
   const root = useRef<HTMLDivElement>(null);
 
   // The capture step's button disappears when this step replaces it, so move focus here
@@ -206,7 +214,7 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
   }, []);
 
   /** Save the draft under the client UUID first, then share. Safe to call again after a failure. */
-  function persist(outcome: ReviewOutcome) {
+  function persist(outcome: Exclude<ReviewOutcome, "discarded">) {
     lastOutcome.current = outcome;
     const trimmed = note.trim();
     return action.run(async () => {
@@ -218,6 +226,7 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
           mediaRef: attachment.mediaRef,
           createdAt,
           ...(trimmed ? { note: trimmed } : {}),
+          ...(context ? { context } : {}),
         });
       }
       if (outcome !== "draft") {
@@ -230,6 +239,16 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
 
   return (
     <div className="stack" ref={root} tabIndex={-1}>
+      {about ? (
+        <p className="notice" data-testid="capture-about">
+          About: <strong>{about}</strong>
+        </p>
+      ) : null}
+      {p.pending.autoSaved ? (
+        <p className="muted" data-testid="capture-autosaved">
+          Saved privately on this device. Nothing is shared until you choose below.
+        </p>
+      ) : null}
       <div className="clip">
         <MediaPreview mediaRef={attachment.mediaRef} kind={attachment.kind} label={attachment.name} />
         <p className="clip__caption">
@@ -280,6 +299,24 @@ function ReviewBody(p: { pending: PendingCapture; store: DemoStore; onDone(outco
           {copy.capture.saveDraft}
         </Button>
         <p className="muted">{copy.capture.saveDraftHint}</p>
+        {!attachment.isSample ? (
+          <Button
+            type="button"
+            variant="danger"
+            block
+            data-testid="discard-capture"
+            disabled={action.busy}
+            onClick={() =>
+              void action.run(async () => {
+                await p.store.discardDraft(draftId);
+                await deleteMedia(attachment.mediaRef);
+                p.onDone("discarded");
+              }, copy.capture.failed)
+            }
+          >
+            Discard this clip
+          </Button>
+        ) : null}
       </div>
       <ActionError message={action.error} onRetry={() => void persist(lastOutcome.current)} busy={action.busy} />
     </div>
@@ -344,6 +381,7 @@ export function Today() {
   const [captureOpen, setCaptureOpen] = useState(false);
   const [pending, setPending] = useState<PendingCapture | null>(null);
   const [notice, setNotice] = useState("");
+  const [askContext, setAskContext] = useState<CaptureContext | null>(null);
 
   if (!state) {
     return (
@@ -395,20 +433,48 @@ export function Today() {
 
   // One Sheet (one <dialog>) for the whole capture flow: step 1 shows Juno's inline
   // CaptureSheet, step 2 swaps the same dialog's content to the review (Wave 1 integration).
-  function handleAttach(attachment: CaptureAttachment) {
-    setPending({ attachment, draftId: newId() });
+  async function handleAttach(attachment: CaptureAttachment) {
+    const draftId = newId();
+    const context = askContext ?? undefined;
+    let autoSaved = false;
+    if (!attachment.isSample) {
+      // Recorded or chosen clips are kept privately on this device straight away (a draft).
+      try {
+        await store.saveDraft({
+          id: draftId,
+          clientId: DEMO_CLIENT_ID,
+          kind: attachment.kind,
+          mediaRef: attachment.mediaRef,
+          createdAt: new Date().toISOString(),
+          ...(context ? { context } : {}),
+        });
+        autoSaved = true;
+      } catch {
+        autoSaved = false; // the review step can still save it
+      }
+    }
+    setPending({ attachment, draftId, ...(context ? { context } : {}), autoSaved });
     setCaptureOpen(false);
   }
 
   function closeCapture() {
     setCaptureOpen(false);
     setPending(null);
+    setAskContext(null);
+  }
+
+  function askAbout(ctx: CaptureContext) {
+    setAskContext(ctx);
+    setCaptureOpen(true);
   }
 
   function handleDone(outcome: ReviewOutcome) {
     setPending(null);
+    setAskContext(null);
     setNotice(
-      outcome === "send_now"
+      outcome === "discarded"
+        ? "Discarded. The clip is deleted from this device."
+        : outcome === "send_now"
         ? copy.capture.sentNotice
         : outcome === "save_for_call"
           ? copy.capture.savedForCallNotice
@@ -465,7 +531,10 @@ export function Today() {
               variant="primary"
               block
               data-testid="ask-rowan"
-              onClick={() => setCaptureOpen(true)}
+              onClick={() => {
+                setAskContext(null);
+                setCaptureOpen(true);
+              }}
             >
               {copy.today.askRowan}
             </Button>
@@ -478,6 +547,8 @@ export function Today() {
           />
         </section>
       ) : null}
+
+      <AssignedRoutine state={state} store={store} clientId={DEMO_CLIENT_ID} today={dateIn(now, tz)} onAsk={askAbout} />
 
       {actions.replies.length > 0 ? (
         <section className="card stack replies-card" aria-labelledby="replies-title">
@@ -615,7 +686,7 @@ export function Today() {
         {pending ? (
           <ReviewBody key={pending.draftId} pending={pending} store={store} onDone={handleDone} />
         ) : (
-          <CaptureSheet open={captureOpen} onClose={closeCapture} onAttach={handleAttach} />
+          <CaptureSheet open={captureOpen} onClose={closeCapture} onAttach={(a) => void handleAttach(a)} />
         )}
       </Sheet>
     </div>

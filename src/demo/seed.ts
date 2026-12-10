@@ -37,6 +37,16 @@ export interface SeedWeek {
 export const DEMO_CLIENT_ID: Uuid = "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1a01";
 
 const CLIENT_TZ: IanaZone = "America/New_York";
+
+/** The fictional three-person pilot. Only Juniper's data is shown on the client screens. */
+export const PILOT_CLIENTS: ReadonlyArray<{ id: Uuid; name: string }> = [
+  { id: DEMO_CLIENT_ID, name: "Juniper Vale" },
+  { id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1a02", name: "Marlo Quinn" },
+  { id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1a03", name: "Sasha Okafor" },
+];
+const CHALLENGE_ID = "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1e01";
+const MARLO = "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1a02";
+const SASHA = "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1a03";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Calendar date (YYYY-MM-DD) of an instant, as seen in the client's zone. */
@@ -145,7 +155,7 @@ function buildSeedWeek(now: Date): SeedWeek {
     ],
     // types.ts has no numeric progress field, so progress lives in the description (see hand-off).
     challenge: {
-      id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f1e01",
+      id: CHALLENGE_ID,
       title: "Five active days this week",
       description: "Any movement you enjoy counts. Progress: 3 of 5 days done.",
       startDate: weekStart,
@@ -191,6 +201,11 @@ function buildWave2Seed(now: Date): Pick<
   | "reminders"
   | "challengeCheckins"
   | "checkinSubmissions"
+  | "routines"
+  | "setEntries"
+  | "challengeEnrollments"
+  | "rewards"
+  | "packages"
   | "prefs"
 > {
   const lastMonth = monthKey(now, CLIENT_TZ, -1);
@@ -262,8 +277,45 @@ function buildWave2Seed(now: Date): Pick<
     attendance: [],
     notifications,
     reminders,
-    challengeCheckins: [],
+    // Two other fictional pilot clients already joined the challenge (aliases and day check-offs only).
+    challengeCheckins: [-1, -2].flatMap((d) =>
+      [MARLO, SASHA].map((c) => ({
+        id: `${c}:${CHALLENGE_ID}:${localDate(daysFrom(now, d), CLIENT_TZ)}`,
+        challengeId: CHALLENGE_ID,
+        day: localDate(daysFrom(now, d), CLIENT_TZ),
+        done: true,
+        clientId: c,
+      })),
+    ),
     checkinSubmissions: [],
+    // A routine assigned to another pilot client: proves Juniper never sees it.
+    routines: [
+      {
+        id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f2001",
+        title: "Marlo: lower body A",
+        assignedTo: MARLO,
+        exercises: [{ id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f2011", name: "Split squat", sets: 3, reps: "8 each side", load: 10, unit: "kg" }],
+        updatedAt: iso(daysFrom(now, -3)),
+      },
+    ],
+    setEntries: [],
+    challengeEnrollments: [
+      { id: `${MARLO}:${CHALLENGE_ID}`, clientId: MARLO, challengeId: CHALLENGE_ID, alias: "Iron Otter", leaderboard: true, joinedAt: iso(daysFrom(now, -3)) },
+      { id: `${SASHA}:${CHALLENGE_ID}`, clientId: SASHA, challengeId: CHALLENGE_ID, alias: "Morning Lark", leaderboard: true, joinedAt: iso(daysFrom(now, -3)) },
+    ],
+    rewards: [],
+    packages: [
+      {
+        id: "6f1c2a10-3b4d-4e5f-8a6b-7c8d9e0f3001",
+        clientId: DEMO_CLIENT_ID,
+        name: "Eight coached sessions (sample)",
+        sessionsTotal: 8,
+        used: [
+          { id: "s1", day: localDate(daysFrom(now, -14), CLIENT_TZ) },
+          { id: "s2", day: localDate(daysFrom(now, -7), CLIENT_TZ) },
+        ],
+      },
+    ],
     prefs: createDefaultPrefs(),
   };
 }

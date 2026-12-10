@@ -3,6 +3,7 @@
  * Shared items roll in through `agendaItems` (drafts never do, D25). Open follow-ups can be
  * marked done. Call time is shown in the client's zone and names the zone (D20).
  */
+import { ItemContext } from "./ItemContext.tsx";
 import { Link, useNavigate } from "react-router-dom";
 import { Button, Card } from "../../ui/index.ts";
 import { MediaPreview } from "../../capture/MediaPreview.tsx";
@@ -101,6 +102,7 @@ export function Agenda() {
             {items.map(({ item, action }, index) => (
               <li key={`${item.id}-${action.id}`} data-testid="agenda-item" className="stack">
                 <strong>{describeItem(item.kind, item.note)}</strong>
+                <ItemContext context={item.context} />
                 {/* The same clip travels from capture to inbox to agenda; show it once per item. */}
                 {item.mediaRef && item.kind !== "text" && items.findIndex((r) => r.item.id === item.id) === index ? (
                   <div className="clip">

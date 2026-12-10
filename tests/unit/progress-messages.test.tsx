@@ -18,7 +18,7 @@ afterEach(() => cleanup());
 describe("Progress", () => {
   it("hides weigh-ins by default and shows them after enabling", async () => {
     const store = freshStore();
-    render(<Progress store={store} />);
+    render(<MemoryRouter><Progress store={store} /></MemoryRouter>);
 
     expect(await screen.findByTestId("weighins-off")).toBeTruthy();
     expect(screen.queryByTestId("weighins-form")).toBeNull();
@@ -45,7 +45,7 @@ describe("Progress", () => {
 
   it("persists a challenge check-off and does not duplicate it on a double click", async () => {
     const store = freshStore();
-    render(<Progress store={store} />);
+    render(<MemoryRouter><Progress store={store} /></MemoryRouter>);
 
     const day = seedWeek.challenge.startDate;
     const button = await screen.findByTestId(`challenge-day-${day}`);

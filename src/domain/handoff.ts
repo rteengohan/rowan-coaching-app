@@ -138,6 +138,15 @@ export function applySaveDraft(
   return { state: { ...s, items: replaceById(s.items, draft) }, result: draft, changed: true };
 }
 
+export function applyDiscard(s: DemoState, id: Uuid): Transition<void> {
+  const existing = findItem(s, id);
+  if (!existing) return { state: s, result: undefined, changed: false };
+  if (existing.status !== "draft") {
+    throw new HandoffError("item_already_shared", "A shared item can't be discarded from this device.");
+  }
+  return { state: { ...s, items: s.items.filter((i) => i.id !== id) }, result: undefined, changed: true };
+}
+
 export function applyShare(s: DemoState, id: Uuid, mode: ShareMode, now: IsoUtc): Transition<CaptureItem> {
   const existing = findItem(s, id);
   if (!existing) throw new HandoffError("unknown_item", "No such item.");

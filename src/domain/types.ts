@@ -50,6 +50,92 @@ export interface CaptureItem {
   shareMode?: ShareMode;
   createdAt: IsoUtc;
   sharedAt?: IsoUtc;
+  /** What the question is about: an exercise and set, or a food entry. Shown to the coach and on the agenda. */
+  context?: CaptureContext;
+}
+
+/* ---- Coaching workflows (working-branch prototype, fictional on-device data) ---- */
+
+export type LoadUnit = "kg" | "lb" | "bodyweight";
+
+export interface RoutineExercise {
+  id: Uuid;
+  name: string;
+  sets: number;
+  reps: string;
+  /** Prescribed load; null for bodyweight or "choose your load". */
+  load: number | null;
+  unit: LoadUnit;
+  cue?: string;
+  explanation?: string;
+  /** "sample": show the bundled, honestly labelled sample demonstration. */
+  demo?: "sample";
+}
+
+export interface Routine {
+  id: Uuid;
+  title: string;
+  /** The one client this routine is assigned to, or null (not assigned yet). */
+  assignedTo: Uuid | null;
+  exercises: RoutineExercise[];
+  updatedAt: IsoUtc;
+}
+
+/** One ACTUAL set as performed (never the prescription). Id: day:client:routine:exercise:set. */
+export interface SetEntry {
+  id: string;
+  clientId: Uuid;
+  routineId: Uuid;
+  exerciseId: Uuid;
+  setIndex: number;
+  day: IsoDate;
+  reps: number;
+  load: number | null;
+  unit: LoadUnit;
+  loggedAt: IsoUtc;
+  correctedAt?: IsoUtc;
+}
+
+export interface FoodShareContext {
+  description: string;
+  /** Present only when the client chose to include their numbers. */
+  numbers?: { targetKcal: number | null; loggedKcal: number; unknownEntries: number; remainingKcal: number | null };
+}
+
+export interface CaptureContext {
+  routineId?: Uuid;
+  exerciseId?: Uuid;
+  exerciseName?: string;
+  /** 1-based set number. */
+  setNumber?: number;
+  food?: FoodShareContext;
+}
+
+export interface ChallengeEnrollment {
+  id: string;
+  clientId: Uuid;
+  challengeId: Uuid;
+  /** Shown on the optional leaderboard instead of a name. */
+  alias: string;
+  leaderboard: boolean;
+  joinedAt: IsoUtc;
+}
+
+export interface RewardGrant {
+  /** One per client and challenge, so a reward is earned once. */
+  id: string;
+  clientId: Uuid;
+  challengeId: Uuid;
+  reward: string;
+  earnedAt: IsoUtc;
+}
+
+export interface SessionPackage {
+  id: Uuid;
+  clientId: Uuid;
+  name: string;
+  sessionsTotal: number;
+  used: Array<{ id: string; day: IsoDate; note?: string }>;
 }
 
 export type CoachActionKind = "reply" | "flag_for_call" | "follow_up";

@@ -594,7 +594,13 @@
           "pilot-model.mjs"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "New advisory specialist: cost and return of video, storage, hosting, payments and rewards for a fictional three-person pilot",
+          "files": "`.claude/agents/coaching-finance-analyst.md`, `.claude/skills/coaching-cost-return/`, `knowledge/coaching-finance-analyst/`",
+          "verified": "Review run as a bounded worker on the exact saved brief; pilot model assertions pass; Hollis approved"
+        }
+      ]
     },
     {
       "id": "qa-engineer",

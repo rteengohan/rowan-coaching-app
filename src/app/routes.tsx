@@ -24,6 +24,9 @@ import { AppHome } from "../pages/app/AppHome.tsx";
 import { Account } from "../pages/app/Account.tsx";
 import { AgentsConsole } from "../pages/AgentsConsole.tsx";
 import { RequireAuth } from "./RequireAuth.tsx";
+import { Routines as DemoRoutines } from "../pages/demo/Routines.tsx";
+import { Challenge as DemoChallenge } from "../pages/demo/Challenge.tsx";
+import { Sessions as DemoSessions } from "../pages/demo/Sessions.tsx";
 
 /*
  * Route table (Wave 0 scaffold, owner: Ines).
@@ -73,6 +76,9 @@ export const routes: RouteObject[] = [
       { path: "demo/payments", element: <DemoPayments /> },
       { path: "demo/schedule", element: <DemoSchedule /> },
       { path: "demo/notifications", element: <DemoNotifications /> },
+      { path: "demo/routines", element: <DemoRoutines /> },
+      { path: "demo/challenge", element: <DemoChallenge /> },
+      { path: "demo/sessions", element: <DemoSessions /> },
 
       // Public information pages
       { path: "how-it-works", element: <HowItWorks /> },

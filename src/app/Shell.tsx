@@ -40,12 +40,15 @@ const DEMO_SECTIONS: readonly { to: string; label: string }[] = [
   { to: "/demo/today", label: "Today" },
   { to: "/demo/check-in", label: "Check-in" },
   { to: "/demo/progress", label: "Progress" },
+  { to: "/demo/challenge", label: "Challenge" },
   { to: "/demo/food", label: "Food" },
   { to: "/demo/messages", label: "Messages" },
   { to: "/demo/schedule", label: "Schedule" },
   { to: "/demo/notifications", label: "Notifications" },
+  { to: "/demo/sessions", label: "Sessions" },
   { to: "/demo/payments", label: "Payments" },
   { to: "/demo/inbox", label: "Coach inbox" },
+  { to: "/demo/routines", label: "Routines (coach)" },
   { to: "/demo/agenda", label: "Agenda" },
 ];
 

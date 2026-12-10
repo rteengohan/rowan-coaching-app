@@ -19,6 +19,7 @@ import {
   applyCoachReply,
   applyFlagForCall,
   applySaveDraft,
+  applyDiscard,
   applyShare,
   type Transition,
 } from "../domain/handoff.ts";
@@ -48,6 +49,11 @@ const WAVE2_KEYS = [
   "reminders",
   "challengeCheckins",
   "checkinSubmissions",
+  "routines",
+  "setEntries",
+  "challengeEnrollments",
+  "rewards",
+  "packages",
 ] as const satisfies readonly UpsertableCollection[];
 const OBJECT_STORE = "kv";
 const STATE_KEY = "state";
@@ -250,6 +256,7 @@ export function createDemoStore(opts?: { dbName?: string }): DemoStore {
     saveDraft: (item) => mutate((s) => applySaveDraft(s, item)),
 
     shareItem: (id, mode) => mutate((s) => applyShare(s, id, mode, nowUtc())),
+    discardDraft: (id) => mutate((s) => applyDiscard(s, id)),
 
     coachReply: (itemId, text, actionId) =>
       mutate((s) => applyCoachReply(s, itemId, text, actionId ?? newId(), nowUtc())),

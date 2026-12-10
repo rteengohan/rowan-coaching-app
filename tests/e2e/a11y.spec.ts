@@ -34,6 +34,9 @@ for (const scheme of ['light', 'dark'] as const) {
     });
     test('/demo/agenda', async ({ page }) => { await page.goto('/demo/agenda'); await scan(page, `${scheme} /demo/agenda`); });
     test('/install', async ({ page }) => { await page.goto('/install'); await scan(page, `${scheme} /install`); });
+    for (const path of ['/demo/routines', '/demo/challenge', '/demo/sessions', '/demo/food']) {
+      test(path, async ({ page }) => { await page.goto(path); await scan(page, `${scheme} ${path}`); });
+    }
     test('/agents', async ({ page }) => { await page.goto('/agents'); await scan(page, `${scheme} /agents`); });
   });
 }

@@ -3,6 +3,7 @@
  * Shows shared items only, through `coachVisibleItems` (D25: drafts never appear).
  * The Client/Coach switch is a demo view, not security.
  */
+import { ItemContext } from "./ItemContext.tsx";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -75,6 +76,7 @@ function InboxItem(p: { item: CaptureItem; state: DemoState; store: DemoStore })
     <li>
       <Card as="article" className="stack" title={clientName} eyebrow={item.shareMode === "save_for_call" ? copy.inbox.savedForCall : copy.inbox.sentNow}>
         <div data-testid="inbox-item" className="stack">
+          <ItemContext context={item.context} />
           <p className="muted">{copy.inbox.sharedAt(formatInstant(item.sharedAt ?? item.createdAt))}</p>
 
           <div className="question">
