@@ -1,5 +1,5 @@
 # rowan-coaching-app
-Online fitness coaching PWA built with an AI software team for ISM 6427C (Dr. Lee's 16-step guide).
+**Just Keep Rowan Fitness**: an online fitness coaching PWA built with an AI software team for ISM 6427C (Dr. Lee's 16-step guide).
 
 Clients capture a question or form clip in seconds, the coach answers during the week, and every unresolved item rolls into the next call, with payment, training and follow-up in one place.
 

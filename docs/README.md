@@ -1,4 +1,4 @@
-# Rowan Coaching docs index
+# Just Keep Rowan Fitness docs index
 
 *Research stage completed 2026-12-10. Every topic note lists its official sources and the date they were checked. Re-check anything older than about 30 days before relying on it.*
 

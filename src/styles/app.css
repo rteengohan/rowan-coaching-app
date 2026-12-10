@@ -329,3 +329,13 @@ ul.benefits p { color: var(--c-muted); }
 /* Demo section links (integration, Step 12): a wrapping row of 44px targets under the demo bar. */
 .demo-sections { gap: var(--space-2, 0.5rem); padding-block-start: var(--space-2, 0.5rem); }
 .demo-sections .nav-link { min-height: 44px; }
+
+/* Rebrand: the longer name wraps cleanly instead of overflowing (large text, narrow phones). */
+.brand { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  /* Tablet: two clean rows, the name first and the full top nav below it. Targets stay 44px tall. */
+  .app-header__inner { flex-wrap: wrap; row-gap: 0; }
+  .app-header .topnav { flex-basis: 100%; }
+  .topnav .nav-link { padding-inline: 0.5rem; font-size: var(--fs-sm, 0.875rem); }
+}
+.brand::before { flex-shrink: 0; }

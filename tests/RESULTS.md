@@ -44,3 +44,9 @@ None found.
 - `E2E_PORT=8935 npx playwright test --trace off`: `106 passed (38.5s)`
 - `bash supabase/tests/run-local-mock.sh`: `118 passed, 0 failed (NOT a real Supabase database)` (5 new draft-slot RLS checks against the unchanged migration); self-test `4 of 4 bad cases correctly rejected`
 - Secret scan clean (326 files); no-privileged-keys PASS (317 files); `dist/` has no gateway, Anthropic or GitHub variable names; `content/checkin-questions.json` unchanged.
+
+## Rebrand to "Just Keep Rowan Fitness" (2026-12-10)
+- `npm run typecheck`: exit 0; `npm test`: see the commit message for the final counts.
+- Header measured in Chromium at 320, 390, 768, 820, 1024 and 1280 px on `/` and `/demo/today`: no horizontal scroll and no overlap between the brand and the nav; 44 px nav targets kept. Tablet widths (48–64rem) use a two-row header.
+- Full Playwright runs: the first overlapped a local measuring script (2 timeouts); a clean rerun had 1 phone timeout; the phone handoff spec repeated 3× passed 21/21; the final full run passed 106/106. Recorded as load flakes.
+- `content/checkin-questions.json` unchanged from a670dcc (three original questions).

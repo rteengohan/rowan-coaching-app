@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Rowan Coaching",
-  "short_name": "Rowan",
+  "name": "Just Keep Rowan Fitness",
+  "short_name": "JKR Fitness",
   "description": "Train, ask your coach, and prepare for your weekly call.",
   "start_url": "/?source=pwa",
   "scope": "/",

@@ -56,7 +56,7 @@ export function Install() {
 
   return (
     <div className="page stack">
-      <h1>Install Rowan Coaching</h1>
+      <h1>Install Just Keep Rowan Fitness</h1>
 
       {installed ? (
         <p role="status">You're already using the installed app. Nothing more to do here.</p>
@@ -98,7 +98,7 @@ export function Install() {
                 Install
               </Button>
             )}
-            <p>Look for the install icon at the right end of the address bar, or open the browser menu and choose <strong>Install Rowan Coaching</strong>.</p>
+            <p>Look for the install icon at the right end of the address bar, or open the browser menu and choose <strong>Install Just Keep Rowan Fitness</strong>.</p>
           </Card>
         </>
       )}

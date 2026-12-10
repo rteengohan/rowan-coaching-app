@@ -1,4 +1,4 @@
-# Rowan Coaching: notes for every agent session
+# Just Keep Rowan Fitness (repo rowan-coaching-app): notes for every agent session
 
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
 - **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.

@@ -1,4 +1,4 @@
-/* Rowan Coaching service worker. Plain JS, no build step, no inline script needed (CSP script-src 'self').
+/* Just Keep Rowan Fitness service worker. Plain JS, no build step, no inline script needed (CSP script-src 'self').
  *
  * What it does:  precaches the app shell and the sample clip so the demo opens offline.
  * What it never does: cache /api/*, /.netlify/functions/*, /auth/*, cross-origin requests
@@ -8,7 +8,7 @@
  * Bump CACHE_VERSION when this file's behavior or the precache list changes.
  * Updates never apply silently: the page shows "Update available - Reload" and posts a SKIP_WAITING message.
  */
-var CACHE_VERSION = "rowan-v1";
+var CACHE_VERSION = "rowan-v2"; // v2: rebrand refreshes the cached offline page, icons and manifest
 var CACHE_PREFIX = "rowan-";
 var CACHE_NAME = CACHE_VERSION;
 

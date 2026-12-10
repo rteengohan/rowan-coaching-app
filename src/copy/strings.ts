@@ -91,7 +91,7 @@ export function kindWord(kind: CaptureKind): string {
 }
 
 export const copy = {
-  brand: "Rowan Coaching",
+  brand: "Just Keep Rowan Fitness",
   skipLink: "Skip to main content",
 
   nav: {

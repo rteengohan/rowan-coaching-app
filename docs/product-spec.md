@@ -1,4 +1,4 @@
-# Rowan Coaching — Product Specification (class-safe)
+# Just Keep Rowan Fitness — Product Specification (class-safe)
 
 *Last updated: 2026-12-10 · Status: research and roster stage, no application code yet*
 

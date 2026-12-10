@@ -1,4 +1,4 @@
-# Agent brains: who's who on the Rowan Coaching agent team
+# Agent brains: who's who on the Just Keep Rowan Fitness agent team
 
 *Last updated 2026-12-10 (Step 11: Odile added). The source of truth for each agent is its file in `.claude/agents/<id>.md`. `knowledge/agent-builder/examples/validate-agents.mjs` checks this table against those files.*
 

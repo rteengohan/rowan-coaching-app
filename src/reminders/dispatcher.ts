@@ -335,7 +335,7 @@ export function buildIcs(meeting: Pick<Meeting, "id" | "title" | "startUtc" | "d
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Rowan Coaching//Demo//EN",
+    "PRODID:-//Just Keep Rowan Fitness//Demo//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
     `UID:${meeting.id}@rowan-coaching.example.com`,

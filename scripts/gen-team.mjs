@@ -31,7 +31,7 @@ function parseAgent(file) {
   const desc = fm.description || "";
   const dm = desc.match(/^(.+?)\s+—\s+(.*)$/s);
   const firstName = dm ? dm[1].trim() : fm.name;
-  let role = (dm ? dm[2] : desc).replace(/\s*Use for Rowan Coaching work.*$/s, "").trim();
+  let role = (dm ? dm[2] : desc).replace(/\s*Use for Rowan Coaching\b.*$/s, "").trim();
   const pm = m[2].match(/^[-*]\s*\*\*Personality:\*\*\s*(.+)$/m);
   const personality = pm ? pm[1].trim() : "";
   if (!["opus", "sonnet", "haiku"].includes(fm.model)) throw new Error(`${file}: model must be an alias`);

@@ -1,5 +1,5 @@
 /*
-  Rowan Coaching design tokens.
+  Just Keep Rowan Fitness design tokens.
   Colours are plain hex so tests/unit/contrast.test.ts can read and check them.
   Light is the default (:root). Dark applies through prefers-color-scheme,
   unless [data-theme="light"] forces light; [data-theme="dark"] forces dark.

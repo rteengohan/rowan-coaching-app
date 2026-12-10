@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Rowan Coaching installable PWA (ISM 6427C class project). Fictional demo data only.",
+  "description": "Just Keep Rowan Fitness installable PWA (ISM 6427C class project). Fictional demo data only.",
   "engines": {
     "node": ">=20"
   },
