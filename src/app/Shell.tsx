@@ -35,6 +35,20 @@ const NAV: readonly NavItem[] = [
   { to: "/team", label: copy.nav.team, tab: false },
 ];
 
+/** Every sample-week screen, so the whole demo is reachable from the demo bar. */
+const DEMO_SECTIONS: readonly { to: string; label: string }[] = [
+  { to: "/demo/today", label: "Today" },
+  { to: "/demo/check-in", label: "Check-in" },
+  { to: "/demo/progress", label: "Progress" },
+  { to: "/demo/food", label: "Food" },
+  { to: "/demo/messages", label: "Messages" },
+  { to: "/demo/schedule", label: "Schedule" },
+  { to: "/demo/notifications", label: "Notifications" },
+  { to: "/demo/payments", label: "Payments" },
+  { to: "/demo/inbox", label: "Coach inbox" },
+  { to: "/demo/agenda", label: "Agenda" },
+];
+
 function navClass({ isActive }: { isActive: boolean }): string {
   return isActive ? "nav-link is-active" : "nav-link";
 }
@@ -173,6 +187,13 @@ export function Shell() {
               {copy.demoBar.reset}
             </Button>
           </div>
+          <nav className="demo-sections cluster" aria-label="Sample week sections">
+            {DEMO_SECTIONS.map((d) => (
+              <NavLink key={d.to} to={d.to} className={navClass}>
+                {d.label}
+              </NavLink>
+            ))}
+          </nav>
           <ActionError message={switcher.error} onRetry={() => void switcher.retry()} busy={switcher.busy} />
           <p role="status" className={resetNotice ? "notice" : "visually-hidden"} data-testid="demo-reset-notice">
             {resetNotice}

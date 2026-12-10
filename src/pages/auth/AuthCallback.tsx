@@ -18,6 +18,7 @@ export function AuthCallback() {
         const code = new URL(window.location.href).searchParams.get("code");
         if (code) {
           const { error } = await client.auth.exchangeCodeForSession(code);
+          window.history.replaceState(null, "", window.location.pathname); // single-use code (review N3)
           if (error) throw error;
         }
         const { data } = await client.auth.getSession();

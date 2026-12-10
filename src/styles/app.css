@@ -325,3 +325,7 @@ ul.benefits p { color: var(--c-muted); }
 @media (prefers-reduced-transparency: reduce) {
   .shell { background: var(--c-bg); }
 }
+
+/* Demo section links (integration, Step 12): a wrapping row of 44px targets under the demo bar. */
+.demo-sections { gap: var(--space-2, 0.5rem); padding-block-start: var(--space-2, 0.5rem); }
+.demo-sections .nav-link { min-height: 44px; }

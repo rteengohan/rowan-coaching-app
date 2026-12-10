@@ -19,14 +19,18 @@ export function ResetPassword() {
     const client = supabase;
     void (async () => {
       try {
+        // Only a fresh recovery code unlocks the form. An existing session alone does not, so
+        // an unattended signed-in device cannot be used to change the password (review N2).
         const code = new URL(window.location.href).searchParams.get("code");
-        if (code) {
-          const { error } = await client.auth.exchangeCodeForSession(code);
-          if (error) throw error;
+        if (!code) {
+          setMsg("Open the reset link from your email to set a new password.");
+          return;
         }
-        const { data } = await client.auth.getSession();
-        if (data.session) setReady(true);
-        else setMsg("This reset link is not valid. Request a new one.");
+        const { error } = await client.auth.exchangeCodeForSession(code);
+        // The code is single-use: drop it from the address bar either way (review N3).
+        window.history.replaceState(null, "", window.location.pathname);
+        if (error) throw error;
+        setReady(true);
       } catch {
         setMsg("This reset link has expired or was already used. Request a new one.");
       }

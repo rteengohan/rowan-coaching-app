@@ -170,7 +170,7 @@ export function Food() {
   const offline = lookup.kind === "offline";
 
   return (
-    <main className="stack" data-testid="food-page">
+    <div className="stack" data-testid="food-page">
       <header className="stack">
         <h1>Food log</h1>
         <p className="muted">Scan or type a package barcode, or add a meal by hand. Numbers come from labels or estimates. This is not medical advice.</p>
@@ -379,6 +379,6 @@ export function Food() {
           </div>
         ) : null}
       </Card>
-    </main>
+    </div>
   );
 }

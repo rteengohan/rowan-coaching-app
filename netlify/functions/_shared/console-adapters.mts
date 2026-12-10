@@ -28,7 +28,13 @@ const GH = "https://api.github.com";
 
 /* ------------------------------------------------------------------ GitHub (contents API) */
 
-export function makeGitHub(env: Env, f: typeof fetch = fetch): GitHubPort {
+/** fetch with a hard timeout, so a hung provider can never hold a function open. */
+function timed(ms: number): typeof fetch {
+  return ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+    fetch(input, { ...init, signal: AbortSignal.timeout(ms) })) as typeof fetch;
+}
+
+export function makeGitHub(env: Env, f: typeof fetch = timed(10_000)): GitHubPort {
   const token = env.GITHUB_TOKEN ?? "";
   const headers = (write: boolean): Record<string, string> => {
     const h: Record<string, string> = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "rowan-coaching-agents-console" };
@@ -65,7 +71,7 @@ export function makeGitHub(env: Env, f: typeof fetch = fetch): GitHubPort {
 
 /* ------------------------------------------------------------------ Anthropic Messages API */
 
-export function makeAnthropic(env: Env, f: typeof fetch = fetch): AnthropicPort {
+export function makeAnthropic(env: Env, f: typeof fetch = timed(50_000)): AnthropicPort {
   return {
     async complete({ model, system, user, schema, maxTokens }): Promise<AnthropicResult> {
       const key = env.ANTHROPIC_API_KEY;
@@ -100,7 +106,7 @@ export function makeAnthropic(env: Env, f: typeof fetch = fetch): AnthropicPort 
 
 /* ------------------------------------------------------------------ Netlify deploys API */
 
-export function makeNetlify(env: Env, f: typeof fetch = fetch): NetlifyPort {
+export function makeNetlify(env: Env, f: typeof fetch = timed(10_000)): NetlifyPort {
   return {
     async latestDeploy(commitSha): Promise<DeployInfo> {
       const site = env.NETLIFY_SITE_ID ?? "";
@@ -179,7 +185,14 @@ export class MemoryState implements ConsoleState {
     return p ? structuredClone(p) : null;
   }
   async putProposal(p: Proposal) {
+    if (this.proposals.has(p.id)) throw new Error("proposal exists");
     this.proposals.set(p.id, structuredClone(p));
+  }
+  async transitionProposal(id: string, from: Proposal["status"], next: Proposal) {
+    const cur = this.proposals.get(id);
+    if (!cur || cur.status !== from) return false;
+    this.proposals.set(id, structuredClone(next));
+    return true;
   }
   async claimIdempotency(key: string, rec: IdemRecord) {
     const existing = this.idem.get(key);
@@ -212,21 +225,67 @@ export class MemoryState implements ConsoleState {
   }
 }
 
-/** One state per process (shared by the five functions only when they share a process, i.e. locally). */
+/**
+ * TESTS ONLY. One in-memory state per process. realDeps() never uses it: deployed functions
+ * use the durable Supabase store below, or fail closed when it is not configured.
+ */
 export const memoryState = new MemoryState();
 
-/** Wire the real adapters for a function invocation. Env is read at call time, inside the function. */
-export async function realDeps(): Promise<import("./console-core.mts").ConsoleDeps> {
+/** True when the durable store can be reached (Supabase URL + publishable key are set). */
+export function durableStateConfigured(env: Env): boolean {
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY);
+}
+
+/**
+ * Wire the real adapters for one request. The console state is the durable Supabase store
+ * (migration 20261210000400), reached with the caller's OWN access token so RLS applies
+ * (super admin only, D23: no privileged key). Separate functions and cold starts therefore
+ * share one store, and every claim or status change is atomic in Postgres. When Supabase is
+ * not configured the state fails closed: every state call throws, and the handlers below
+ * return 503 "Needs account" before doing any work.
+ */
+export async function realDeps(req?: Request): Promise<import("./console-core.mts").ConsoleDeps> {
   const { verifyUser } = await import("./auth.mts");
+  const { makeSupabaseConsoleState, failClosedState } = await import("./console-state-supabase.mts");
   const env: Env = process.env;
+  const token = req?.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const state = durableStateConfigured(env) && token
+    ? makeSupabaseConsoleState({ fetch, url: env.SUPABASE_URL!, publishableKey: env.SUPABASE_PUBLISHABLE_KEY!, accessToken: token })
+    : failClosedState();
   return {
     verifyUser,
     github: makeGitHub(env),
     anthropic: makeAnthropic(env),
     netlify: makeNetlify(env),
-    state: memoryState,
+    state,
     repo: makeRepoFiles(),
     env,
     now: () => Date.now(),
   };
+}
+
+/**
+ * Run a console handler with per-request real deps. If the durable state is unavailable
+ * (not configured, unreachable or refused), answer 503 "Needs account" and do nothing else.
+ * Authentication still runs first inside the handler, so an anonymous caller gets 401.
+ */
+export async function runConsole(
+  handler: (req: Request, deps: import("./console-core.mts").ConsoleDeps) => Promise<Response>,
+  req: Request,
+): Promise<Response> {
+  const { StateUnavailableError } = await import("./console-state-supabase.mts");
+  try {
+    return await handler(req, await realDeps(req));
+  } catch (err) {
+    if (err instanceof StateUnavailableError) {
+      return new Response(
+        JSON.stringify({ error: "The Agents console store is not set up yet", code: "needs_account", label: "Needs account" }),
+        { status: 503, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } },
+      );
+    }
+    return new Response(JSON.stringify({ error: "Internal error", code: "internal" }), {
+      status: 500,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
 }

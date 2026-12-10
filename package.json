@@ -14,7 +14,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "test:db": "bash supabase/tests/run-local-mock.sh"
+    "test:db": "bash supabase/tests/run-local-mock.sh",
+    "gen:team": "node scripts/gen-team.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

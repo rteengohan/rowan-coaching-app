@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Navigate, type RouteObject } from "react-router-dom";
 import { Shell } from "./Shell.tsx";
 import { Home } from "../pages/Home.tsx";
@@ -6,6 +5,25 @@ import { Today as DemoToday } from "../pages/demo/Today.tsx";
 import { CoachInbox as DemoInbox } from "../pages/demo/CoachInbox.tsx";
 import { Agenda as DemoAgenda } from "../pages/demo/Agenda.tsx";
 import { Install } from "../pages/Install.tsx";
+import { CheckIn as DemoCheckIn } from "../pages/demo/CheckIn.tsx";
+import { Progress as DemoProgress } from "../pages/demo/Progress.tsx";
+import { Messages as DemoMessages } from "../pages/demo/Messages.tsx";
+import { Food as DemoFood } from "../pages/demo/Food.tsx";
+import { Payments as DemoPayments } from "../pages/demo/Payments.tsx";
+import { Schedule as DemoSchedule } from "../pages/demo/Schedule.tsx";
+import { Notifications as DemoNotifications } from "../pages/demo/Notifications.tsx";
+import { HowItWorks } from "../pages/HowItWorks.tsx";
+import { Resources } from "../pages/Resources.tsx";
+import { Team } from "../pages/Team.tsx";
+import { SignIn } from "../pages/auth/SignIn.tsx";
+import { SignUp } from "../pages/auth/SignUp.tsx";
+import { Recover } from "../pages/auth/Recover.tsx";
+import { ResetPassword } from "../pages/auth/ResetPassword.tsx";
+import { AuthCallback } from "../pages/auth/AuthCallback.tsx";
+import { AppHome } from "../pages/app/AppHome.tsx";
+import { Account } from "../pages/app/Account.tsx";
+import { AgentsConsole } from "../pages/AgentsConsole.tsx";
+import { RequireAuth } from "./RequireAuth.tsx";
 
 /*
  * Route table (Wave 0 scaffold, owner: Ines).
@@ -15,8 +33,8 @@ import { Install } from "../pages/Install.tsx";
  *   import { Team } from "../pages/Team.tsx";     // after (named export, in the imports)
  * The `routes` array at the bottom never needs to change for that.
  *
- * Protected routes (/app/*, /agents) are wrapped in `RequireAuth`. Until Odile's real
- * guard lands (Wave 2, src/app/RequireAuth.tsx) the placeholder ALWAYS denies: fail closed.
+ * Protected routes (/app/*, /agents) are wrapped in Odile's `RequireAuth`, which fails closed
+ * in every state except a verified signed-in user with the required flag.
  * The demo Client/Coach switch is a UI value only and never satisfies this guard.
  */
 
@@ -34,30 +52,7 @@ function stub(title: string, note?: string) {
   return StubPage;
 }
 
-/* ---- Page bindings: swap each line for an import when the real page exists ---- */
-// Wave 1 pages are wired through the imports at the top of this file.
-const HowItWorks = stub("How it works");
-const Resources = stub("Resources");
-const Team = stub("Team");
-const SignIn = stub("Sign in", "Needs account");
-const SignUp = stub("Create account", "Needs account");
-const Recover = stub("Recover password", "Needs account");
-const AuthCallback = stub("Signing you in", "Needs account");
-const AppHome = stub("Your coaching");
-const AgentsConsole = stub("Agents console");
 const NotFound = stub("Page not found", "Check the address, or go back to the start.");
-
-/** Placeholder guard. Always denies until the real auth guard replaces this binding. */
-function RequireAuth({ children }: { children?: ReactNode }) {
-  void children; // never rendered: fail closed
-  return (
-    <div className="page stack" role="alert" data-testid="auth-denied">
-      <h1>Sign-in required (Needs account)</h1>
-      <p>This area needs a signed-in account. The public demo works without one.</p>
-    </div>
-  );
-}
-/* ---- End of page bindings ---- */
 
 export const routes: RouteObject[] = [
   {
@@ -71,6 +66,13 @@ export const routes: RouteObject[] = [
       { path: "demo/today", element: <DemoToday /> },
       { path: "demo/inbox", element: <DemoInbox /> },
       { path: "demo/agenda", element: <DemoAgenda /> },
+      { path: "demo/check-in", element: <DemoCheckIn /> },
+      { path: "demo/progress", element: <DemoProgress /> },
+      { path: "demo/messages", element: <DemoMessages /> },
+      { path: "demo/food", element: <DemoFood /> },
+      { path: "demo/payments", element: <DemoPayments /> },
+      { path: "demo/schedule", element: <DemoSchedule /> },
+      { path: "demo/notifications", element: <DemoNotifications /> },
 
       // Public information pages
       { path: "how-it-works", element: <HowItWorks /> },
@@ -82,11 +84,14 @@ export const routes: RouteObject[] = [
       { path: "auth/sign-in", element: <SignIn /> },
       { path: "auth/sign-up", element: <SignUp /> },
       { path: "auth/recover", element: <Recover /> },
+      { path: "auth/reset", element: <ResetPassword /> },
       { path: "auth/callback", element: <AuthCallback /> },
 
       // Protected: fail closed
-      { path: "app/*", element: <RequireAuth><AppHome /></RequireAuth> },
-      { path: "agents", element: <RequireAuth><AgentsConsole /></RequireAuth> },
+      { path: "app", element: <RequireAuth><AppHome /></RequireAuth> },
+      { path: "app/account", element: <RequireAuth><Account /></RequireAuth> },
+      { path: "app/*", element: <RequireAuth><NotFound /></RequireAuth> },
+      { path: "agents", element: <RequireAuth requireSuperAdmin><AgentsConsole /></RequireAuth> },
 
       { path: "*", element: <NotFound /> },
     ],

@@ -117,6 +117,11 @@
           "task": "Store extension for Wave 2: 8 new collections plus prefs, `remove` and `setPrefs`, version 1→2 upgrade without reseeding, sample payments (D19), reminders and notification",
           "files": "`src/domain/types.ts`, `src/demo/store*.ts`, `src/demo/seed.ts`, `tests/unit/store-collections.test.ts`",
           "verified": "typecheck, 79/79 unit, build all pass; secret scan clean"
+        },
+        {
+          "task": "Wave 2 integration: every route wired, AuthProvider mounted, `/agents` requires super admin, `/auth/reset`, demo section nav, `/version.json` build stamp, HSTS and COOP headers (N8), Odile's reset-password fixes N2 and N3, nested `<main>` fix in Food",
+          "files": "`src/app/routes.tsx`, `src/main.tsx`, `src/app/Shell.tsx`, `vite.config.ts`, `netlify.toml`, `src/pages/auth/{ResetPassword,AuthCallback}.tsx`, `tests/e2e/routes.spec.ts`",
+          "verified": "typecheck; 351/351 unit; 106/106 e2e"
         }
       ]
     },
@@ -150,6 +155,11 @@
           "task": "Exactly 3 check-in questions + schema, fictional seed week, 90-second demo guide",
           "files": "`content/checkin-questions*.json`, `src/demo/seed.ts`, `tests/unit/checkin-content.test.ts`, `docs/demo-guide.md`",
           "verified": "No shell: tests written, run later by Ines and Quinn"
+        },
+        {
+          "task": "Weekly check-in driven by `content/checkin-questions.json` (exactly 3 questions now; a 4th needs no code change), private drafts, idempotent weekly send, saved answers, coach view of sent check-ins only with flag for call",
+          "files": "`src/pages/demo/CheckIn.tsx`, `tests/unit/checkin-page.test.tsx`",
+          "verified": "No shell; the session ran the page tests (see below)"
         }
       ]
     },
@@ -285,7 +295,13 @@
           "webhook-signature.mjs"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Plans config (D19), Zelle report and coach verification ledger, test-mode-only hosted checkout (refuses live keys), signed webhook with replay dedupe, Payments page with client and coach views",
+          "files": "`src/payments/*`, `netlify/functions/_shared/payments-core.mts`, `checkout.mts`, `stripe-webhook.mts`, `src/pages/demo/Payments.tsx`, `tests/unit/payments.test.ts`",
+          "verified": "typecheck ok; 18/18 tests; `/api/checkout` → 401 JSON; webhook → `not_configured` JSON"
+        }
+      ]
     },
     {
       "id": "reminders-notifications-engineer",
@@ -313,7 +329,13 @@
           "email-preview.md"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "DST-safe reminder dispatcher (quiet hours, dedupe by local date, stop-on-complete), Schedule page (multi-zone call time, .ics, simulated video call with Zoom fallback, reminder settings, coach attendance), in-app notification center, preview-only scheduled function",
+          "files": "`src/reminders/*`, `src/pages/demo/{Schedule,Notifications}.tsx`, `netlify/functions/reminders-dispatch.mts`, `tests/unit/reminders.test.ts`",
+          "verified": "typecheck ok; 15/15 tests"
+        }
+      ]
     },
     {
       "id": "security-engineer",
@@ -344,7 +366,13 @@
           "threat-model.md"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Mandatory security review: auth, Agents console, demo store, headers and CSP, service worker, food SSRF; 132 adversarial regression tests; 1 blocking finding (console durable state) and 9 non-blocking",
+          "files": "`tests/unit/security-review.test.ts`",
+          "verified": "132/132; secret scan clean; no-privileged-keys PASS"
+        }
+      ]
     },
     {
       "id": "agent-console-engineer",
@@ -374,7 +402,18 @@
           "proposal-schema.mjs"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Agents console: lists all 16 agents (name, personality, model alias, skills, knowledge); manual or agent-drafted proposal, diff, reject, single explicit approval; server rechecks (super admin, exact path, schema, diff hash, idempotency, rate limit, spend cap, blob sha) before one commit to main; deploy status; audit",
+          "files": "`netlify/functions/_shared/console-*.mts`, `netlify/functions/agents-*.mts`, `src/pages/AgentsConsole.tsx`, `tests/unit/console-core.test.ts`",
+          "verified": "47/47 console tests (fakes only); full unit 165/165; `/api/agents/*` → 401 JSON locally; no secret names in `dist/`"
+        },
+        {
+          "task": "Fixed Vera's B1: durable shared console state in Supabase under the super admin's own token (atomic proposal insert, compare-and-set status, idempotency primary key, append-only events, spend and audit, immutable proposal content trigger), fail closed (503 Needs account) until configured; N4 GitHub network-failure recovery; N5 spend-cap comparison; provider timeouts",
+          "files": "`netlify/functions/_shared/console-state-supabase.mts`, `console-core.mts`, `console-adapters.mts`, `agents-*.mts`, `supabase/migrations/20261210000400_agent_console_state.sql`, `supabase/tests/05-agent-console-state.test.sql`, `tests/unit/console-durable-state.test.ts`",
+          "verified": "8/8 cross-instance tests; DB 113/0 incl. 22 new RLS checks"
+        }
+      ]
     },
     {
       "id": "ui-designer-apple-liquid-glass",
@@ -412,6 +451,11 @@
           "task": "Shell, nav, demo bar and page styles (`app.css`, nav block in `base.css`); peer review of Wren: 0 blocking, 9 non-blocking findings",
           "files": "`src/styles/app.css`, `src/styles/base.css`, `tests/unit/contrast.test.ts`",
           "verified": "No shell; the session added the `app.css` import and ran typecheck, 73/73 unit and build"
+        },
+        {
+          "task": "How it works (handoff, privacy, what's live table), Resources (repo, class links, official docs, OFF attribution), public read-only Team page from generated data, static no-script `/guide/` walkthrough",
+          "files": "`src/pages/{HowItWorks,Resources,Team}.tsx`, `src/styles/info.css`, `public/guide/*`, `tests/unit/info-pages.test.tsx`",
+          "verified": "No shell; the session ran the page tests (see below)"
         }
       ]
     },
@@ -446,6 +490,11 @@
           "task": "App shell (skip link, top nav and 5-item tab bar, demo view switch, Reset), Home with \"Try a sample week\", Today (Ask Rowan, set steppers, coach actions, drafts), Coach inbox, Agenda, all copy",
           "files": "`src/app/Shell.tsx`, `src/pages/Home.tsx`, `src/pages/demo/*`, `src/copy/strings.ts`",
           "verified": "No shell; checked by reading against the contracts; 3-tap capture"
+        },
+        {
+          "task": "Progress (workout history, goals, challenge check-offs, optional off-by-default private weigh-ins) and Messages (idempotent send, coach reply, live region); empty-state pointers",
+          "files": "`src/pages/demo/{Progress,Messages}.tsx`, `src/copy/strings.ts`, `tests/unit/progress-messages.test.tsx`",
+          "verified": "No shell; the session ran the page tests"
         }
       ]
     },

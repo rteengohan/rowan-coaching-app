@@ -60,7 +60,14 @@ export type IdemRecord =
  * durable store (Netlify Blobs or a Supabase table, Decision for Rowan) can replace the Map. */
 export interface ConsoleState {
   getProposal(id: string): Promise<Proposal | null>;
+  /** Create a new proposal. Must fail (throw) if the id already exists. */
   putProposal(p: Proposal): Promise<void>;
+  /**
+   * Atomic compare-and-set: store `next` only if the stored status is still `from`.
+   * Returns false when another request changed it first. Every status change after
+   * creation goes through this, so two approvals of one proposal can never both commit.
+   */
+  transitionProposal(id: string, from: ProposalStatus, next: Proposal): Promise<boolean>;
   /** Atomically claim a key. Returns null if claimed now, else the existing record. */
   claimIdempotency(key: string, rec: IdemRecord): Promise<IdemRecord | null>;
   setIdempotency(key: string, rec: IdemRecord): Promise<void>;
@@ -624,37 +631,47 @@ export async function handleApprove(req: Request, deps: ConsoleDeps): Promise<Re
   if ((await deps.state.countEvents("approve", user.userId, nowMs - HOUR)) >= LIMITS.approvalsPerHour)
     return refuse(429, "rate_limited", `Limit: ${LIMITS.approvalsPerHour} approvals per hour`);
   await deps.state.recordEvent("approve", user.userId, nowMs);
-  if (p.source === "agent" && (await deps.state.getSpend(dayOf(nowMs))) > spendCap(deps.env))
+  if (p.source === "agent" && (await deps.state.getSpend(dayOf(nowMs))) >= spendCap(deps.env))
     return refuse(429, "spend_cap", "The daily spend cap for agent drafts is exceeded", "Needs owner approval");
   if (!deps.github.canWrite()) return refuse(503, "needs_account", "GitHub write access is not configured", "Needs account");
 
   const current = await deps.github.getFile("main", p.path);
   if (!current || current.sha !== p.baseSha) {
-    p.status = "stale";
-    await deps.state.putProposal(p);
+    await deps.state.transitionProposal(p.id, "pending", { ...p, status: "stale" });
     return refuse(409, "stale", "The file changed on main since this proposal: create a new one");
   }
 
+  if (!(await deps.state.transitionProposal(p.id, "pending", { ...p, status: "approving" })))
+    return refuse(409, "status_changed", "Another request changed this proposal first: reload it");
   p.status = "approving";
-  await deps.state.putProposal(p);
-  const put = await deps.github.putFile({
+  let put: PutResult;
+  try {
+    put = await deps.github.putFile({
     branch: "main",
     path: p.path,
     content: p.after,
     sha: p.baseSha,
     message: `content: update ${p.path} via Agents console (${p.source}${p.agentId ? `: ${p.agentId}` : ""}, proposal ${p.id.slice(0, 8)})`,
   });
+  } catch {
+    // The request failed in flight (network reset or timeout). GitHub may or may not have
+    // accepted it, so look before deciding: never leave the proposal stuck in "approving".
+    const after = await deps.github.getFile("main", p.path).catch(() => null);
+    if (after && after.sha !== p.baseSha && after.content === p.after) {
+      put = { ok: true, commitSha: "unknown (recovered after a network error)" };
+    } else {
+      await deps.state.transitionProposal(p.id, "approving", { ...p, status: "pending" });
+      return refuse(502, "github_error", "GitHub did not confirm the commit; nothing was recorded as committed. Try again.");
+    }
+  }
   if (!put.ok) {
-    p.status = put.reason === "conflict" ? "stale" : "pending";
-    await deps.state.putProposal(p);
+    await deps.state.transitionProposal(p.id, "approving", { ...p, status: put.reason === "conflict" ? "stale" : "pending" });
     return put.reason === "conflict"
       ? refuse(409, "stale", "GitHub refused the update because main changed: create a new proposal")
       : refuse(502, "github_error", "GitHub did not accept the commit; nothing was changed");
   }
 
-  p.status = "committed";
-  p.commitSha = put.commitSha;
-  await deps.state.putProposal(p);
+  await deps.state.transitionProposal(p.id, "approving", { ...p, status: "committed", commitSha: put.commitSha });
   const result = { status: "committed", proposalId: p.id, commitSha: put.commitSha, branch: "main", diffHash: p.diffHash };
   await deps.state.setIdempotency(key, { state: "done", userId: user.userId, proposalId, status: 200, body: result });
   await deps.state.appendAudit({ at, userId: user.userId, action: "approve", outcome: "ok", proposalId, diffHash: p.diffHash, baseSha: p.baseSha, commitSha: put.commitSha });
@@ -674,8 +691,8 @@ export async function handleReject(req: Request, deps: ConsoleDeps): Promise<Res
   if (!p) return fail(404, "not_found", "No such proposal");
   if (p.createdBy !== user.userId) return fail(403, "not_creator", "Only the creator can reject this proposal");
   if (p.status !== "pending") return fail(409, `status_${p.status}`, `The proposal is ${p.status}, not pending`);
-  p.status = "rejected";
-  await deps.state.putProposal(p);
+  if (!(await deps.state.transitionProposal(p.id, "pending", { ...p, status: "rejected" })))
+    return fail(409, "status_changed", "Another request changed this proposal first: reload it");
   await deps.state.appendAudit({ at: new Date(deps.now()).toISOString(), userId: user.userId, action: "reject", outcome: "ok", proposalId: p.id, diffHash: p.diffHash, baseSha: p.baseSha });
   return respond({ status: "rejected", proposalId: p.id });
 }

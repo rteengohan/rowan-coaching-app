@@ -27,3 +27,12 @@
 | Q21 | Signed-URL expiry for clip playback (proposed 120 s) and whether the bucket gets file-size and type limits before video provider choice (Q4) | Media step | 120 s, limits set at the capture step |
 | Q22 | Should the **super-admin (Agents console) account and the coach account be the same account**? Same: simpler, but the console sign-in can also read assigned clients' shared items. Separate: stronger isolation, but two sign-ins. Also, may the super admin see every client's display name (needed to assign coaches)? | Promotion PART 3, coach assignment | Ask before running PART 3 |
 | Q23 | If a client **un-shares** an item after you've reviewed it or it's on the agenda: (a) it disappears from your view and the agenda, (b) it stays as a "withdrawn" placeholder with no content, or (c) it locks once reviewed? And when a client moves to a new coach, does the new coach see earlier shared items? | Coach review, agenda | (a). In the current schema, a newly assigned coach sees all of the client's shared items, including earlier ones. |
+
+## Added in Step 12 (2026-12-10), decisions for Rowan
+- **Q24 Agents-console store.** Implemented as Supabase tables under the super admin's own token (migration `20261210000400`), failing closed until the project exists. Confirm, or choose Netlify Blobs instead. The migration needs to be applied by Rowan when Supabase is provisioned.
+- **Q25 Agent drafting cost.** `PAID_ACTIONS_ENABLED` is unset (off). Confirm the daily cap (`AGENT_DAILY_SPEND_CAP_USD`, default USD 1.00), the limits (5 approvals and 20 proposals per hour), and whether drafting should move to a background function with pre-reserved spend (Vera N5).
+- **Q26 Approval spec vs code.** `docs/agents-console-approval.md` describes a Git Data API head check and a `{id, text}` schema; the code uses the Contents API blob-sha check (never forces) and the real `content/checkin-questions.schema.json`. Update the doc, or require the head check (Vera N6).
+- **Q27 Card payments.** How to record verified webhook outcomes durably without a privileged key; Zelle payee details to show; whether recurring billing is offered.
+- **Q28 Food lookup at class scale.** Per-IP rate limit on public `/api/food` (Vera N9) and the OFF contact (repo URL in the User-Agent today).
+- **Q29 Supabase settings at provisioning.** Redirect allow-list `/auth/callback` and `/auth/reset`; enable "Secure password change" (Vera N2).
+- **Q30 Durable reminders and notifications.** Email provider and domain (Q5), default quiet hours (Q6); the scheduled function previews only.

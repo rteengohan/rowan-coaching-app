@@ -49,6 +49,7 @@ class FakeState implements ConsoleState {
   audit: unknown[] = [];
   async getProposal(id: string) { const p = this.proposals.get(id); return p ? structuredClone(p) : null; }
   async putProposal(p: Proposal) { this.proposals.set(p.id, structuredClone(p)); }
+  async transitionProposal(id: string, from: Proposal["status"], next: Proposal) { const c = this.proposals.get(id); if (!c || c.status !== from) return false; this.proposals.set(id, structuredClone(next)); return true; }
   async claimIdempotency(k: string, r: IdemRecord) { const e = this.idem.get(k); if (e) return e; this.idem.set(k, r); return null; }
   async setIdempotency(k: string, r: IdemRecord) { this.idem.set(k, r); }
   async releaseIdempotency(k: string) { this.idem.delete(k); }

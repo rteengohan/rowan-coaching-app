@@ -7,6 +7,7 @@ import "./styles/base.css";
 import "./styles/app.css";
 import { routes } from "./app/routes.tsx";
 import { registerServiceWorker } from "./pwa/register.ts";
+import { AuthProvider } from "./auth/AuthProvider.tsx";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Root element #root is missing from index.html");
@@ -15,7 +16,9 @@ const router = createBrowserRouter(routes);
 
 createRoot(container).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );
 
