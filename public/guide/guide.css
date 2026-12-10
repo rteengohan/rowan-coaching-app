@@ -1,0 +1,33 @@
+/* Static guide styles. No JS, no external fonts. Light by default, dark by system setting. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f9; --surface: #ffffff; --text: #0b0f14; --muted: #475467;
+  --line: #d5dbe3; --link: #0b5cad; --focus: #1d4ed8; --accent: #0f6b4a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f14; --surface: #151b23; --text: #f5f7fa; --muted: #b8c2cf;
+    --line: #2a3441; --link: #8cc8ff; --focus: #7cc4ff; --accent: #3ddc97;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.55 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 0.5rem; }
+h2 { font-size: 1.4rem; line-height: 1.25; margin: 2.25rem 0 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+p, li { max-width: 65ch; }
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 0.75rem 1rem; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 10; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0; margin: 0; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.lede { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 0.25rem 1rem; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 0.95rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.05em 0.35em; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
