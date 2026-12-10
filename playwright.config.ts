@@ -1,14 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// E2E_PORT lets a run use its own server, so it never reuses another process's build.
+const port = Number(process.env.E2E_PORT || 8888);
+
 export default defineConfig({
   testDir: './tests/e2e',
   retries: 0,
   workers: 2,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:8888', trace: 'off' },
+  use: { baseURL: `http://localhost:${port}`, trace: 'off' },
   webServer: {
-    command: 'npm run build && node tests/support/functions-server.mjs',
-    url: 'http://localhost:8888',
+    command: `npm run build && PORT=${port} node tests/support/functions-server.mjs`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: true,
     timeout: 120_000,
   },
