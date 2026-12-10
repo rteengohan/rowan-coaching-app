@@ -5,6 +5,8 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
+// Mira's visual overhaul (2026-12-10): loaded last so it can refine app.css.
+import "./styles/overhaul.css";
 import { routes } from "./app/routes.tsx";
 import { registerServiceWorker } from "./pwa/register.ts";
 import { AuthProvider } from "./auth/AuthProvider.tsx";

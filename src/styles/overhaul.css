@@ -1,0 +1,633 @@
+/*
+  Visual overhaul: "chalk and iron" (Mira, fitness-product-designer, 2026-12-10).
+  Loaded after app.css (see main.tsx). Presentational only: no behaviour, no data-testid changes.
+
+  Identity: warm chalk paper, charcoal ink panels for the ONE focal block per screen, heavy
+  display type, and one ember accent. Every colour is a token from tokens.css; the new pairs
+  (ink, ink-2, on-ink, on-ink-muted, accent-on-ink, focus-on-ink, success) are checked in
+  tests/unit/contrast.test.ts. Tap targets stay at 44 px or more; focus stays visible;
+  reduced motion and reduced transparency keep their solid fallbacks.
+  Selectors that restyle earlier rules use two classes so load order cannot flip them.
+*/
+
+/* ---------- Type ---------- */
+h1 {
+  font-weight: var(--fw-black);
+  letter-spacing: var(--ls-tight);
+  line-height: 1.08;
+}
+h2,
+.card__title {
+  font-weight: var(--fw-black);
+  letter-spacing: -0.015em;
+}
+.eyebrow {
+  letter-spacing: var(--ls-caps);
+}
+.lede { max-width: 44ch; }
+
+/* ---------- Ink: the focal panel ---------- */
+.ink {
+  position: relative;
+  padding: var(--sp-5);
+  color: var(--c-on-ink);
+  background: var(--c-ink);
+  border: 1px solid var(--c-ink-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-2);
+}
+/* An ember rule along the top edge: the one accent, used once per screen. */
+.ink::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: var(--sp-5);
+  height: 4px;
+  border-radius: 0 0 var(--r-pill) var(--r-pill);
+  background: var(--c-accent-on-ink);
+}
+.ink .muted,
+.ink p[role="status"] { color: var(--c-on-ink-muted); }
+.ink a { color: var(--c-accent-on-ink); }
+.ink :focus-visible { outline-color: var(--c-focus-on-ink); }
+.ink__eyebrow.eyebrow { color: var(--c-accent-on-ink); }
+.ink .btn--primary {
+  background: var(--c-accent-on-ink);
+  color: var(--c-ink);
+}
+.ink .btn--secondary {
+  background: var(--c-ink-2);
+  color: var(--c-on-ink);
+  border-color: var(--c-on-ink-muted);
+}
+.ink .btn--secondary:hover:not(:disabled),
+.ink .btn--ghost:hover:not(:disabled) { background: var(--c-ink-line); }
+.ink .btn--ghost { color: var(--c-on-ink); }
+/* Errors inside ink keep their own light surface and text, so they read the same everywhere. */
+.ink .inline-error .btn--secondary {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border-color: var(--c-border);
+}
+.ink .inline-error :focus-visible { outline-color: var(--c-focus); }
+
+/* Prescription: "3 x 8-10" as one readable unit, load and effort beside it. */
+.rx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  max-width: none;
+}
+.rx__stat {
+  font-family: var(--font-numeric);
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ls-tight);
+  line-height: 1;
+  color: var(--c-on-ink);
+}
+.rx__detail {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--c-on-ink-muted);
+}
+
+/* Coach cue: a bar in the accent, a small label, one line of instruction. */
+.cue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline-start: var(--sp-3);
+  border-inline-start: 4px solid var(--c-accent-on-ink);
+}
+.cue__label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--c-accent-on-ink);
+}
+.cue__text {
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--c-on-ink);
+}
+
+/* Set card: one row per set, load x reps as one unit (Home preview). */
+.set-card {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-card li + li { margin-top: 0; }
+.set-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--target);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-ink-2);
+  border-radius: var(--r-sm);
+}
+.set-card__label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--c-on-ink-muted);
+}
+.set-card__value {
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-on-ink);
+}
+
+/* ---------- The clip: same frame on Home, capture review, Today, inbox and agenda ---------- */
+.clip {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.clip video {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  box-shadow: 0 0 0 1px var(--c-hairline);
+}
+.clip--ink video { box-shadow: 0 0 0 1px var(--c-ink-line); }
+.clip__caption {
+  font-size: var(--fs-xs);
+  color: var(--c-muted);
+  max-width: none;
+}
+.ink .clip__caption { color: var(--c-on-ink-muted); }
+/* MediaPreview's loading and missing states read as a quiet framed placeholder. */
+.clip > p[role="status"] {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-height: 50vh;
+  padding: var(--sp-4);
+  text-align: center;
+  border: 1.5px dashed var(--c-border);
+  border-radius: 12px;
+}
+.clip--ink > p[role="status"] { border-color: var(--c-on-ink-muted); }
+
+/* ---------- Home ---------- */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-7);
+}
+.hero.hero {
+  display: grid;
+  gap: var(--sp-6);
+  padding-block: var(--sp-3) 0;
+}
+.hero__copy { --stack-gap: var(--sp-4); min-width: 0; }
+.hero__title.hero__title {
+  max-width: 18ch;
+  font-size: var(--fs-3xl);
+  line-height: 1.04;
+}
+.hero__eyebrow.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text);
+}
+.hero__eyebrow.eyebrow::before {
+  content: "";
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 3px;
+  background: var(--c-primary);
+  border-radius: var(--r-pill);
+}
+.hero__actions { --stack-gap: var(--sp-3); }
+.hero__hint { font-size: var(--fs-sm); }
+
+.session-preview {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.session-preview__head { display: grid; gap: var(--sp-2); }
+.session-preview__name {
+  font-size: var(--fs-xl);
+  color: var(--c-on-ink);
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  /* Tablet: clip beside the sets and cue, so the preview stays short. */
+  .session-preview {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .session-preview__head { grid-column: 1 / -1; }
+  .session-preview .clip { grid-row: span 2; }
+}
+@media (min-width: 64rem) {
+  .hero.hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-7);
+    padding-block-start: var(--sp-5);
+  }
+  .hero__title.hero__title { font-size: clamp(2.5rem, 1.2rem + 2.4vw, 3.25rem); }
+}
+
+/* Benefits: three numbered lines under a heavy rule, not a card wall. */
+ol.benefits {
+  display: grid;
+  gap: var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: benefit;
+}
+ol.benefits > li {
+  counter-increment: benefit;
+  margin: 0;
+  padding: var(--sp-3) 0 0;
+  background: none;
+  border: 0;
+  border-block-start: 3px solid var(--c-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+ol.benefits > li::before {
+  content: counter(benefit, decimal-leading-zero);
+  content: counter(benefit, decimal-leading-zero) / "";
+  display: block;
+  margin-block-end: var(--sp-1);
+  font-family: var(--font-numeric);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-primary);
+}
+ol.benefits strong {
+  display: block;
+  margin-block-end: var(--sp-1);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-black);
+}
+ol.benefits p { color: var(--c-muted); }
+@media (min-width: 48rem) {
+  ol.benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Honest-status labels: below the fold, quiet frame, no glass. */
+.home .honesty.glass {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--c-hairline);
+  box-shadow: none;
+}
+.home .honesty .card__title { font-size: var(--fs-md); }
+
+/* ---------- Page heads (Today, inbox, agenda, check-in, progress) ---------- */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.page-head h1 { font-size: var(--fs-2xl); }
+.page-head__status { font-size: var(--fs-sm); }
+
+/* ---------- Today ---------- */
+.today__meters {
+  display: grid;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-2);
+}
+.meter { display: grid; gap: 6px; min-width: 0; }
+.meter p { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.meter__bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: var(--c-hairline);
+  border-radius: var(--r-pill);
+}
+.meter__bar > span {
+  display: block;
+  height: 100%;
+  min-inline-size: 6px;
+  background: var(--c-primary);
+  border-radius: var(--r-pill);
+  transition: inline-size var(--dur-slow) var(--ease);
+}
+@media (min-width: 40rem) {
+  .today__meters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+}
+
+.current { --stack-gap: var(--sp-4); }
+.exercise.exercise--current {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-4);
+  padding: 0;
+  border: 0;
+}
+.exercise--current .exercise__info { gap: var(--sp-2); }
+.exercise__name {
+  font-size: clamp(1.75rem, 1.3rem + 2.2vw, 2.75rem);
+  line-height: 1.05;
+  color: var(--c-on-ink);
+}
+
+/* Set pips: one per prescribed set; filled and ticked when logged (shape + tick, not colour alone). */
+.pips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pips li + li { margin-top: 0; }
+.pip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1.5px solid var(--c-ink-line);
+  border-radius: var(--r-sm);
+  background: var(--c-ink-2);
+}
+.pip__n {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--c-on-ink-muted);
+}
+.pip__v {
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-on-ink);
+}
+.pip.is-done {
+  background: var(--c-accent-on-ink);
+  border-color: var(--c-accent-on-ink);
+}
+.pip.is-done .pip__n,
+.pip.is-done .pip__v { color: var(--c-ink); }
+.pip.is-done .pip__n::after {
+  content: " \2713";
+  content: " \2713" / "";
+}
+
+/* The set logger on the ink panel. */
+.current .stepper {
+  justify-content: space-between;
+  background: var(--c-ink-2);
+  border-color: var(--c-ink-line);
+}
+.current .stepper__count { color: var(--c-on-ink); }
+
+/* Every set logger: one row (Undo, count, Log set) at every width, never a wrapped pill. */
+.stepper.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1);
+  border-radius: var(--r-button);
+}
+.stepper .btn { padding-inline: var(--sp-3); }
+.stepper .stepper__count.stepper__count { min-width: 0; white-space: nowrap; }
+
+/* Ask Rowan, attached to the exercise, directly under its set logger. It is not sticky on the
+   ink card: a stuck button would cover the exercise name and sets (seen at 390 px). Same one tap. */
+.current .ask-rowan {
+  position: static;
+  background: var(--c-ink-2);
+  border-color: var(--c-ink-line);
+  box-shadow: none;
+}
+.current .ask-rowan p { display: block; color: var(--c-on-ink-muted); }
+@media (min-width: 48rem) {
+  .current .ask-rowan {
+    padding-block-start: var(--sp-4);
+    background: transparent;
+    border: 0;
+    border-block-start: 1px solid var(--c-ink-line);
+    border-radius: 0;
+  }
+  .current .ask-rowan .btn--primary { align-self: flex-start; padding-inline: var(--sp-7); }
+}
+
+/* Coach Rowan's reply, shown on the exercise card it answers. */
+.replies {
+  --stack-gap: var(--sp-3);
+  padding-block-start: var(--sp-4);
+  border-block-start: 1px solid var(--c-ink-line);
+}
+.replies ul { margin: 0; padding: 0; list-style: none; }
+.replies__title { font-size: var(--fs-md); color: var(--c-on-ink); }
+.reply {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-ink-2);
+  border-inline-start: 4px solid var(--c-accent-on-ink);
+  border-radius: var(--r-sm);
+}
+.replies li + li { margin-top: 0; }
+.reply__tag {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--c-accent-on-ink);
+}
+.reply__text { font-size: var(--fs-md); color: var(--c-on-ink); }
+.reply__about { font-size: var(--fs-sm); color: var(--c-on-ink-muted); }
+
+/* Rest of the session: compact rows; finished rows get a tick and lighter weight. */
+.exercise.is-done .exercise__info > strong { font-weight: var(--fw-medium); }
+.exercise__tick {
+  margin-inline-end: var(--sp-2);
+  color: var(--c-success);
+  font-weight: var(--fw-black);
+}
+.exercise__cue { font-style: normal; }
+
+.next-call__time strong {
+  font-family: var(--font-numeric);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Cards: solid edge so glass never looks washed out on chalk ---------- */
+.card.glass {
+  border: 1px solid var(--c-hairline);
+  box-shadow: var(--elev-1);
+}
+.inbox-list { margin: 0; padding: 0; list-style: none; }
+.inbox-list > li + li { margin-top: 0; }
+.question {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface-2);
+  border-inline-start: 4px solid var(--c-text);
+  border-radius: var(--r-sm);
+}
+.question > p { font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+
+/* ---------- States: empty, success, failure look the same on every screen ---------- */
+.state-empty {
+  padding: var(--sp-4);
+  color: var(--c-text);
+  background: transparent;
+  border: 1.5px dashed var(--c-border);
+  border-radius: var(--r-sm);
+}
+.state-empty > strong { font-size: var(--fs-md); }
+.notice.notice {
+  border-inline-start-color: var(--c-success);
+}
+p.notice::before {
+  content: "\2713";
+  content: "\2713" / "";
+  margin-inline-end: var(--sp-2);
+  font-weight: var(--fw-black);
+  color: var(--c-success);
+}
+.inline-error > p:first-child::before {
+  content: "!";
+  content: "!" / "";
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-inline-end: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  color: var(--c-on-danger);
+  background: var(--c-danger);
+  border-radius: var(--r-pill);
+  vertical-align: 0.1em;
+}
+
+/* ---------- Check-in and Progress layout ---------- */
+.checkin-form { counter-reset: question; }
+.checkin-form .field__label::before {
+  counter-increment: question;
+  content: counter(question) ".";
+  content: counter(question) "." / "";
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--c-primary);
+  font-weight: var(--fw-black);
+}
+.checkin-form [data-testid="checkin-question"] {
+  padding-block-end: var(--sp-3);
+  border-block-end: 1px solid var(--c-hairline);
+}
+.checkin-form [data-testid="checkin-question"] > .muted { font-size: var(--fs-xs); text-align: end; max-width: 36rem; }
+.progress-grid {
+  display: grid;
+  gap: var(--sp-4);
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .progress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+}
+.progress-grid progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--c-primary);
+}
+
+/* ---------- Shell: charcoal header, chip-style demo sections, accent tab marker ---------- */
+.app-header.app-header {
+  background: var(--c-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-block-end: 1px solid var(--c-ink-line);
+}
+.app-header .brand {
+  color: var(--c-on-ink);
+  font-weight: var(--fw-black);
+  letter-spacing: -0.015em;
+}
+.app-header .brand::before {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 3px;
+  background: var(--c-accent-on-ink);
+  box-shadow: inset 0 0 0 3px var(--c-ink), 0 0 0 2px var(--c-accent-on-ink);
+}
+.app-header .nav-link { color: var(--c-on-ink-muted); }
+.app-header .nav-link:hover { background: var(--c-ink-2); color: var(--c-on-ink); }
+.app-header .nav-link[aria-current="page"],
+.app-header .nav-link.is-active {
+  color: var(--c-on-ink);
+  background: var(--c-ink-2);
+  box-shadow: inset 0 -3px 0 var(--c-accent-on-ink);
+}
+.app-header :focus-visible { outline-color: var(--c-focus-on-ink); }
+
+.tabbar .nav-link[aria-current="page"],
+.tabbar .nav-link.is-active {
+  box-shadow: inset 0 3px 0 var(--c-primary);
+}
+
+.demo-sections.demo-sections {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: 0 max(var(--sp-4), env(safe-area-inset-left, 0px)) var(--sp-3);
+  gap: var(--sp-2);
+}
+.demo-sections .nav-link {
+  padding-inline: var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-pill);
+}
+.demo-sections .nav-link[aria-current="page"],
+.demo-sections .nav-link.is-active {
+  color: var(--c-on-ink);
+  background: var(--c-ink);
+  border-color: var(--c-ink);
+  box-shadow: none;
+}
+.demo-sections .nav-link.is-active:focus-visible { outline-color: var(--c-focus); }
+/* Phones: one swipeable row of chips instead of four wrapped rows. The page itself never scrolls sideways. */
+@media (max-width: 47.99rem) {
+  .demo-sections.demo-sections {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding-block-start: var(--sp-1);
+    scroll-padding-inline: var(--sp-4);
+  }
+  .demo-sections .nav-link { flex: 0 0 auto; white-space: nowrap; }
+}
+
+@media (prefers-contrast: more) {
+  .app-header .nav-link[aria-current="page"],
+  .app-header .nav-link.is-active { outline-color: var(--c-on-ink); }
+  .ink { border-width: 2px; border-color: var(--c-on-ink-muted); }
+}
+
+@media (min-width: 40rem) {
+  .current .stepper.stepper { max-width: 28rem; }
+  .current .pips { max-width: 40rem; }
+}

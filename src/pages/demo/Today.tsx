@@ -112,7 +112,7 @@ function ExerciseRow(p: {
       </span>
       <Button
         type="button"
-        variant={variant === "current" ? "primary" : "secondary"}
+        variant="secondary"
         aria-label={copy.today.logSetLabel(exercise.name)}
         data-testid="set-log"
         disabled={action.busy || done >= exercise.sets}
@@ -128,7 +128,7 @@ function ExerciseRow(p: {
     <ol className="pips" aria-hidden="true">
       {Array.from({ length: exercise.sets }, (_, i) => (
         <li key={i} className={i < done ? "pip is-done" : "pip"}>
-          <span className="pip__n">{i + 1}</span>
+          <span className="pip__n">{copy.home.previewSetLabel(i + 1)}</span>
           <span className="pip__v">{exercise.load ? `${exercise.load} × ${exercise.reps}` : exercise.reps}</span>
         </li>
       ))}
