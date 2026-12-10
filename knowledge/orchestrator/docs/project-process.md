@@ -1,0 +1,9 @@
+# Project process (Rowan Coaching)
+
+Retrieved **2026-12-10** from this repo: `CLAUDE.md`, `docs/decisions.md`, `docs/expert-roster.md`
+
+- **Stage gates:** Dr. Lee's 16-step guide arrives in stages from Rowan. Do only the current step, then stop and report.
+- **Priority:** the weekly handoff (capture → coach review → agenda → follow-up) in a 90-second demo comes first.
+- **Hand-off contract:** Changed / Verified / Status label / Risks / Decisions for Rowan / Next owner and reviewer.
+- **Rowan decides:** anything with cost (paid plans, vendors, model upgrades), privacy (data retention, what's stored) or client-service consequences (refunds, reminder defaults, going live).
+- **Peer-review pairs:** see `CLAUDE.md` → "Peer review pairs".

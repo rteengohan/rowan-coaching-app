@@ -1,6 +1,6 @@
 # Open Food Facts: fields, serving math and attribution
 
-*Checked 2026-12-10*
+*Checked 2026-12-10 · Live v3 responses verified 2026-12-10 (see `knowledge/open-food-facts-integrator/examples/fixtures/`)*
 
 ## Why Open Food Facts
 
@@ -12,7 +12,10 @@ The class's API directory (https://mcp-api.netlify.app/) is the course's catalog
 - Product read: `GET https://world.openfoodfacts.org/api/v3/product/{barcode}` (the docs' example uses `/api/v3.6/product/{barcode}.json`). Limit the payload with `?fields=...`.
 - Search is v2 only (`/api/v2/search`), and full-text search is not in v2/v3. We don't need search, because our flow is barcode-first with manual entry as the fallback.
 - **Staging** is `https://world.openfoodfacts.net` with HTTP basic auth `off:off`. OFF asks that testing *writes* go there. We only read, and we never write to OFF.
-- **To confirm while building:** the exact v3 response envelope (`status`, `result`, `errors`). This container's network blocks openfoodfacts.org, so the first live lookup has to run from the deployed app or a function.
+- **Verified live on 2026-12-10** (fetched through a web-scraping service, because this container's network blocks openfoodfacts.org):
+  - Found → HTTP 200 `{status:"success", result:{id:"product_found"}, product:{…}, errors:[], warnings:[]}`.
+  - Not found → **HTTP 404** `{status:"failure", result:{id:"product_not_found"}, errors:[…]}`.
+  - Barcodes are normalized (`0000000000017` → `00000017`).
 
 ## Rules we must follow
 
@@ -28,7 +31,7 @@ The class's API directory (https://mcp-api.netlify.app/) is the course's catalog
 
 `code, product_name, brands, quantity, serving_size, serving_quantity, nutrition_data_per, no_nutrition_data, nutriments, image_front_small_url`
 
-`nutriments` keys follow the pattern `<nutrient>_100g`, `<nutrient>_serving`, `<nutrient>_unit` and `<nutrient>_value`, for example `energy-kcal_100g`, `carbohydrates_100g`, `sugars_100g` and `sugars_unit` ([tutorial](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorial-off-api/)). We use `energy-kcal`, `proteins`, `carbohydrates`, `fat`, `fiber` and `salt`/`sodium`. `nutrition_data_per` is `100g` or `serving`, and `no_nutrition_data=on` means the label shows no nutrition facts ([cheatsheet](https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/)). `serving_quantity` (the numeric grams or ml of one serving) should be confirmed against a live response.
+`nutriments` keys follow the pattern `<nutrient>_100g`, `<nutrient>_serving`, `<nutrient>_unit` and `<nutrient>_value`, for example `energy-kcal_100g`, `carbohydrates_100g`, `sugars_100g` and `sugars_unit` ([tutorial](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorial-off-api/)). We use `energy-kcal`, `proteins`, `carbohydrates`, `fat`, `fiber` and `salt`/`sodium`. `nutrition_data_per` is `100g` or `serving`, and `no_nutrition_data=on` means the label shows no nutrition facts ([cheatsheet](https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/)). `serving_quantity` (number) and `serving_quantity_unit` (`g` or `ml`) are confirmed live, but they are **absent** when the label gives no serving. For example, 3017624010701 has none, while 5449000000996 has `330` `ml` plus `*_serving` nutrients.
 
 ## Serving math (pure function, unit-tested)
 

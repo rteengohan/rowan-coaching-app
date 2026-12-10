@@ -1,0 +1,14 @@
+# Security references
+
+All retrieved **2026-12-10**.
+
+| Control | Source |
+|---|---|
+| Private buckets: all operations under RLS. Signed URLs expire. | https://supabase.com/docs/guides/storage/buckets/fundamentals |
+| Passwordless with PKCE | https://supabase.com/docs/guides/auth/auth-email-passwordless · https://supabase.com/docs/guides/auth/sessions/pkce-flow |
+| Netlify: Functions-scoped env vars, marked secret, secret scanning. Only Netlify-hosted code sees unmasked values. | https://docs.netlify.com/build/environment-variables/secrets-controller/ · https://docs.netlify.com/manage/security/secret-scanning/ |
+| Stripe: verify `Stripe-Signature`, and never trust the redirect | https://docs.stripe.com/webhooks · https://docs.stripe.com/checkout/fulfillment |
+| GitHub contents updates need the current blob `sha`, so a stale proposal fails instead of overwriting | https://docs.github.com/rest/repos/contents |
+| Claude API key used server-side only. Structured outputs for proposals. | https://platform.claude.com/docs/en/api/messages/create |
+
+**The repo is public.** Anything committed is published. Run `examples/secret-scan.mjs` before every commit.

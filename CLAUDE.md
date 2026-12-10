@@ -1,9 +1,71 @@
-# Rowan Coaching: notes for future agent sessions
+# Rowan Coaching: notes for every agent session
 
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
-- **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which the owner supplies in stages. Do only the current stage, then stop.
-- **Current stage:** research and roster done (2026-12-10). **No application code yet.**
-- **Read first:** `docs/README.md` → `docs/product-spec.md` → `docs/coaching-workflow.md` → `docs/decisions.md` → `docs/open-questions.md` → `docs/expert-roster.md`.
-- **Privacy:** the raw product brief is private and must never be committed. Use fictional records only. Keep client data, messages, payments, media and credentials out of code, docs, logs, screenshots and agent context. The owner enters secrets in provider settings.
+- **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.
+- **Current stage:** Steps 7–9 done (2026-12-10): subagents, skills and knowledge folders. **No application code yet.** Next: Step 10 agent interviews.
+- **Read first:** `docs/README.md` → `docs/product-spec.md` → `docs/coaching-workflow.md` → `docs/decisions.md` → `docs/open-questions.md` → `docs/agent-brains.md`.
+- **Privacy:** the raw product brief is private and must never be committed. Use fictional records only (reserved domains such as `example.com`). Keep client data, messages, payments, media and credentials out of code, docs, logs, screenshots and agent context. Rowan enters secrets in provider settings.
 - **Priority:** the weekly handoff (capture → coach review → next-call agenda → follow-up) must work end to end in a 90-second demo before anything else.
-- **Honesty:** label every capability Live / Sandbox / Needs account / Needs device test / Needs owner approval.
+- **Honesty:** label every capability Live / Sandbox/Test / Needs account / Needs device test / Needs owner approval.
+- **Rowan decides** anything with cost, privacy or client-service consequences. Agents list the options and stop.
+
+## The agent team
+
+15 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 20 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
+
+Every agent has `knowledge/<agent-id>/` containing `docs/` (dated official references) and `examples/` (worked examples, with `RESULTS.md` recording what was run). Each agent's **Before you answer** section makes it read that folder first.
+
+To talk to one agent directly, ask for it by ID or first name, for example "Use the security-engineer agent: Vera, what worries you about the Agents console?"
+
+## How Maren (orchestrator) runs the work
+
+### 1. Plan the step as a task graph
+- Break the current guide step into tasks, each with **one owner**, its **inputs**, the **files it may touch**, and a **done-when** check taken from the acceptance criteria.
+- Mark the dependencies between tasks. The worked example is `knowledge/orchestrator/examples/plan-waves.mjs`.
+
+### 2. Assign independent work in parallel
+- Every task whose dependencies are met starts **in the same wave, in parallel**, one subagent each.
+- Parallel tasks must own **disjoint files**. If two might touch the same file, sequence them, or give one `isolation: worktree`.
+- Each delegation prompt is **self-contained**, because subagents don't see this conversation. It states the goal, inputs, owned files, done-when check, the reviewer, and what is out of scope (see `knowledge/orchestrator/examples/delegation-prompt.md`).
+- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console) and Nell (deploy). Quinn (QA) closes each wave.
+
+### 3. Route the hand-offs
+Every agent ends with the **hand-off contract**:
+1. **Changed:** files and a one-line purpose each
+2. **Verified:** commands run and their actual results
+3. **Status label**
+4. **Risks**
+5. **Decisions for Rowan**
+6. **Suggested next owner and reviewer**
+
+Maren checks the contract and forwards the outputs as inputs to the dependent tasks. Decisions for Rowan are collected into `docs/open-questions.md`, never decided inside a wave.
+
+### 4. Organize peer review
+Every change gets a reviewer **from a different specialty** before QA. Mandatory pairs:
+
+| Author | Reviewer | Extra mandatory review |
+|---|---|---|
+| software-architect (Ines) | security-engineer (Vera) | none |
+| security-engineer (Vera) | software-architect (Ines) | none |
+| payments-engineer (Hollis) | software-architect (Ines) | **Vera**: every payment change |
+| agent-console-engineer (Arlo) | software-architect (Ines) | **Vera**: every change |
+| open-food-facts-integrator (Basil) | qa-engineer (Quinn) | none |
+| pwa-mobile-engineer (Kai) | media-video-engineer (Juno) | none |
+| media-video-engineer (Juno) | pwa-mobile-engineer (Kai) | Vera, if storage policies change |
+| reminders-notifications-engineer (Tess) | coaching-product-specialist (Dalia) | none |
+| ui-designer-apple-liquid-glass (Sable) | ux-designer-apple-hig (Wren) | none |
+| ux-designer-apple-hig (Wren) | ui-designer-apple-liquid-glass (Sable) | none |
+| coaching-product-specialist (Dalia) | ux-designer-apple-hig (Wren) | none |
+| netlify-engineer (Nell) | security-engineer (Vera) | none |
+| agent-builder (Tobin) | orchestrator (Maren) | none |
+
+- A reviewer reports findings as **blocking** or **non-blocking**. The author fixes blocking findings, and the reviewer re-checks.
+- Nobody approves their own work. Quinn (QA) runs the tests last and reports exact results.
+
+### 5. Close the step
+Maren writes the step report (files, verification, status labels, decisions for Rowan), pushes to `main`, verifies the files on GitHub, and **stops at the stage boundary**.
+
+## Maintaining the team
+- Tobin (`agent-builder`) owns `.claude/agents`, `.claude/skills` and `knowledge/`.
+- After any change, run `node knowledge/agent-builder/examples/validate-agents.mjs` and `claude plugin validate .claude/agents`.
+- The Supabase authentication specialist is added in **Step 11**, not earlier.

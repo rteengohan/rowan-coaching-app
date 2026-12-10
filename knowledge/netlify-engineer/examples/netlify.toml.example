@@ -1,0 +1,18 @@
+# Worked example (NOT DEPLOYED: there is no Netlify project for this repo yet). Values are illustrative.
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Scheduled reminder dispatcher every 15 minutes (only runs on published deploys)
+[functions."reminders-dispatch"]
+  schedule = "*/15 * * * *"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), microphone=(self)"
+    Referrer-Policy = "strict-origin-when-cross-origin"

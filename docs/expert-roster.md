@@ -1,6 +1,6 @@
 # Expert roster: the AI agent team
 
-*Last updated: 2026-12-10 · Stage: research and roster (no application code yet)*
+*Last updated: 2026-12-10 · Steps 7–9: the roster is now implemented as Claude Code subagents in `.claude/agents/`, with skills in `.claude/skills/` and knowledge in `knowledge/`. First names, models and personalities: [agent-brains.md](agent-brains.md). Orchestration rules: `CLAUDE.md`.*
 
 ## Ground rules for every agent
 

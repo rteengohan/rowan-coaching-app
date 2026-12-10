@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Rowan Coaching",
+  "short_name": "Rowan",
+  "description": "Train, ask your coach, and prepare for your weekly call.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screens/today-demo.png", "sizes": "1170x2532", "type": "image/png", "form_factor": "narrow", "label": "Today (demo data)" }
+  ]
+}
