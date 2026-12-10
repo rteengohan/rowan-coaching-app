@@ -6,7 +6,7 @@
  * or user media. Those are left alone (the browser handles them as if there were no worker).
  *
  * Bump CACHE_VERSION when this file's behavior or the precache list changes.
- * Updates never apply silently: the page shows "Update available - Reload" and posts SKIP_WAITING.
+ * Updates never apply silently: the page shows "Update available - Reload" and posts a SKIP_WAITING message.
  */
 var CACHE_VERSION = "rowan-v1";
 var CACHE_PREFIX = "rowan-";
@@ -71,7 +71,7 @@ self.addEventListener("install", function (event) {
       });
     })
   );
-  // No skipWaiting() here on purpose. See the "message" handler.
+  // No immediate takeover here on purpose. See the "message" handler.
 });
 
 self.addEventListener("activate", function (event) {
