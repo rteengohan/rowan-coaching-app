@@ -481,7 +481,8 @@ export async function handleList(req: Request, deps: ConsoleDeps): Promise<Respo
   const draftOn = deps.anthropic.available();
   const label = (ok: boolean): StatusLabel => (ok ? "Live" : "Needs account");
   return respond({
-    agents: agents.map((a) => ({ ...a, canDraft: draftOn })),
+    // canDraft needs the gateway AND a configured model for the agent's family (no network call).
+    agents: await Promise.all(agents.map(async (a) => ({ ...a, canDraft: draftOn && (await deps.anthropic.resolveModel(a.model)) !== null }))),
     target,
     allowedPath: ALLOWED_PATH,
     capabilities: {
@@ -549,7 +550,7 @@ export async function handlePropose(req: Request, deps: ConsoleDeps): Promise<Re
     model = await deps.anthropic.resolveModel(agent.model);
     if (!model) {
       await audit("model_unavailable");
-      return fail(503, "model_unavailable", `No gateway model is available for "${agent.model}". Nothing was charged.`, "Needs account");
+      return fail(503, "model_unavailable", `No class model is configured for the "${agent.model}" family. Nothing was charged and no draft attempt was used.`, "Needs account");
     }
     // Take a daily draft slot BEFORE the paid call; concurrent requests cannot exceed the limit.
     if (!(await deps.state.claimDraftSlot(day, user.userId, LIMITS.draftsPerDay))) {
@@ -573,7 +574,7 @@ export async function handlePropose(req: Request, deps: ConsoleDeps): Promise<Re
       agent.body,
       ...skillDocs,
       `## Your knowledge files\n${agent.knowledgeFiles.map((f) => `- knowledge/${agent.id}/${f}`).join("\n")}`,
-      "## Output rule\nCall the write_file tool once with the complete new file. It must match the schema exactly.",
+      "## Output rule\nCall the write_file tool exactly once with the complete new file. It must match the schema exactly. Do not add anything else.",
     ].join("\n\n"), LIMITS.maxSystemChars);
     const userMsg = `Current ${pc.path}:\n${current.content}\n\nInstruction from the super admin:\n${body.instruction as string}`;
     const r = await deps.anthropic.complete({ model, system, user: userMsg, schema: CHECKIN_OUTPUT_SCHEMA, maxTokens: LIMITS.agentMaxTokens });

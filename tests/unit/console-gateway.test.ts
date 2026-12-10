@@ -3,36 +3,37 @@
 // output, the public production stamp check, GitHub commit-path check and durable draft slots.
 // No network, no real keys (every value below is an obvious fake).
 import { describe, expect, it, vi } from "vitest";
-import { gatewayBase, gatewayKey, makeAnthropic, makeGitHub, makeNetlify } from "../../netlify/functions/_shared/console-adapters.mts";
+import { extractFile, familyModel, gatewayBase, gatewayKey, makeAnthropic, makeGitHub, makeNetlify } from "../../netlify/functions/_shared/console-adapters.mts";
 import { makeSupabaseConsoleState, StateUnavailableError } from "../../netlify/functions/_shared/console-state-supabase.mts";
 
-const GW = "https://rowan-coaching-app.netlify.app/.netlify/ai/anthropic";
+const GW = "https://gateway.netlify-ai.example.net/anthropic"; // stands in for the platform-injected gateway URL
+const TRUSTED = { NETLIFY_AI_GATEWAY_URL: "https://gateway.netlify-ai.example.net", ANTHROPIC_BASE_URL: GW, NETLIFY_AI_GATEWAY_KEY: "fake-gateway-key" };
+// Fictional model ids of the right shape; the real class defaults live in Netlify settings.
+const MODELS = { ANTHROPIC_MODEL_SONNET: "claude-test-sonnet-x", ANTHROPIC_MODEL_HAIKU: "claude-test-haiku-x", ANTHROPIC_MODEL_OPUS: "claude-test-opus-x" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
 
-describe("gateway base URL: only a trusted Netlify HTTPS origin", () => {
+describe("gateway trust: only the platform-injected gateway origin", () => {
   it.each([
-    ["https://api.anthropic.com", null],
-    ["http://rowan-coaching-app.netlify.app/x", null],
-    ["https://evil.example.com/.netlify/ai", null],
-    ["https://rowan-coaching-app.netlify.app.evil.example.com", null],
-    ["https://user:pw@rowan-coaching-app.netlify.app/ai", null],
-    ["https://rowan-coaching-app.netlify.app:8443/ai", null],
-    ["https://rowan-coaching-app.netlify.app/ai?x=1", null],
-    ["", null],
-    [GW + "/", GW],
-  ])("%j -> %j", (raw, want) => {
-    expect(gatewayBase({ ANTHROPIC_BASE_URL: raw })).toBe(want);
+    ["no injected gateway URL, even with a netlify.app base", { ANTHROPIC_BASE_URL: "https://rowan-coaching-app.netlify.app/x" }, null],
+    ["an attacker-controlled *.netlify.app base", { NETLIFY_AI_GATEWAY_URL: TRUSTED.NETLIFY_AI_GATEWAY_URL, ANTHROPIC_BASE_URL: "https://evil-site.netlify.app/anthropic" }, null],
+    ["the public Anthropic API", { NETLIFY_AI_GATEWAY_URL: TRUSTED.NETLIFY_AI_GATEWAY_URL, ANTHROPIC_BASE_URL: "https://api.anthropic.com" }, null],
+    ["an http gateway", { NETLIFY_AI_GATEWAY_URL: "http://gateway.netlify-ai.example.net" }, null],
+    ["credentials in the gateway URL", { NETLIFY_AI_GATEWAY_URL: "https://u:p@gateway.netlify-ai.example.net" }, null],
+    ["a malformed Anthropic base", { NETLIFY_AI_GATEWAY_URL: TRUSTED.NETLIFY_AI_GATEWAY_URL, ANTHROPIC_BASE_URL: "not a url" }, null],
+    ["the matching injected pair", TRUSTED, GW],
+    ["the gateway URL alone", { NETLIFY_AI_GATEWAY_URL: "https://gateway.netlify-ai.example.net/" }, "https://gateway.netlify-ai.example.net"],
+  ])("%s", (_n, env, want) => {
+    expect(gatewayBase(env)).toBe(want);
   });
 
-  it("prefers the gateway-issued key, never needs a manual setting", () => {
-    expect(gatewayKey({ NETLIFY_AI_GATEWAY_KEY: "fake-gateway-key", ANTHROPIC_API_KEY: "fake-injected" })).toBe("fake-gateway-key");
-    expect(gatewayKey({ ANTHROPIC_API_KEY: "fake-injected" })).toBe("fake-injected");
-    expect(gatewayKey({})).toBeNull();
+  it("uses only the gateway-issued key, never a personal ANTHROPIC_API_KEY", () => {
+    expect(gatewayKey({ NETLIFY_AI_GATEWAY_KEY: "fake-gateway-key", ANTHROPIC_API_KEY: "fake-personal" })).toBe("fake-gateway-key");
+    expect(gatewayKey({ ANTHROPIC_API_KEY: "fake-personal" })).toBeNull();
   });
 
-  it("is unavailable (and never calls out) with a non-gateway base, even with a key", async () => {
+  it("is unavailable and never calls out without the trusted gateway", async () => {
     const f = vi.fn();
-    const a = makeAnthropic({ ANTHROPIC_BASE_URL: "https://api.anthropic.com", ANTHROPIC_API_KEY: "fake-personal-key" }, f as unknown as typeof fetch);
+    const a = makeAnthropic({ ANTHROPIC_BASE_URL: "https://api.anthropic.com", ANTHROPIC_API_KEY: "fake-personal-key", ...MODELS }, f as unknown as typeof fetch);
     expect(a.available()).toBe(false);
     expect(await a.resolveModel("sonnet")).toBeNull();
     expect((await a.complete({ model: "m", system: "s", user: "u", schema: {}, maxTokens: 10 })).ok).toBe(false);
@@ -40,50 +41,59 @@ describe("gateway base URL: only a trusted Netlify HTTPS origin", () => {
   });
 });
 
-describe("gateway calls", () => {
-  const env = { ANTHROPIC_BASE_URL: GW, NETLIFY_AI_GATEWAY_KEY: "fake-gateway-key" };
-
-  it("routes each agent family to the newest listed gateway model, caching the list", async () => {
-    const f = vi.fn(async () =>
-      json({ data: [
-        { id: "family-sonnet-1", created_at: "2026-01-01T00:00:00Z" },
-        { id: "family-sonnet-2", created_at: "2026-06-01T00:00:00Z" },
-        { id: "family-haiku-1", created_at: "2026-02-01T00:00:00Z" },
-        { id: "bad id with spaces", created_at: "2026-12-01T00:00:00Z" },
-      ] }),
-    );
-    const a = makeAnthropic(env, f as unknown as typeof fetch);
-    expect(await a.resolveModel("sonnet")).toBe("family-sonnet-2");
-    expect(await a.resolveModel("haiku")).toBe("family-haiku-1");
-    expect(await a.resolveModel("opus")).toBeNull();
+describe("explicit family models (no runtime listing)", () => {
+  it("maps each family only to a validated id of the same family; no network", async () => {
+    const f = vi.fn();
+    const a = makeAnthropic({ ...TRUSTED, ...MODELS }, f as unknown as typeof fetch);
+    expect(await a.resolveModel("sonnet")).toBe("claude-test-sonnet-x");
+    expect(await a.resolveModel("haiku")).toBe("claude-test-haiku-x");
+    expect(await a.resolveModel("opus")).toBe("claude-test-opus-x");
     expect(await a.resolveModel("../x")).toBeNull();
-    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(`${GW}/v1/models?limit=100`);
-    expect(init.redirect).toBe("error");
-    expect((init.headers as Record<string, string>)["x-api-key"]).toBe("fake-gateway-key");
+    expect(f).not.toHaveBeenCalled();
   });
 
-  it("drafts through base + /v1/messages with forced tool output, bounded tokens, no redirects", async () => {
+  it.each([
+    ["missing", undefined],
+    ["another family", "claude-test-opus-x"],
+    ["not a Claude id", "gpt-sonnet"],
+    ["injection attempt", "claude-sonnet x"],
+  ])("refuses a %s sonnet setting", (_n, v) => {
+    expect(familyModel({ ...(v === undefined ? {} : { ANTHROPIC_MODEL_SONNET: v }) }, "sonnet")).toBeNull();
+  });
+});
+
+describe("gateway draft call", () => {
+  const env = { ...TRUSTED, ...MODELS };
+
+  it("one POST to base + /v1/messages, tool offered with auto choice (never forced), no thinking, no redirects", async () => {
     const f = vi.fn(async () =>
       json({ stop_reason: "tool_use", content: [{ type: "tool_use", name: "write_file", input: { version: 1, questions: [] } }], usage: { input_tokens: 100, output_tokens: 20 } }),
     );
     const a = makeAnthropic(env, f as unknown as typeof fetch);
-    const r = await a.complete({ model: "family-sonnet-2", system: "sys", user: "u", schema: { type: "object" }, maxTokens: 1500 });
+    const r = await a.complete({ model: "claude-test-sonnet-x", system: "sys", user: "u", schema: { type: "object" }, maxTokens: 1500 });
     expect(r).toEqual({ ok: true, text: '{"version":1,"questions":[]}', inputTokens: 100, outputTokens: 20 });
+    expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`${GW}/v1/messages`);
     expect(init.redirect).toBe("error");
-    const body = JSON.parse(String(init.body)) as { max_tokens: number; tool_choice: unknown; model: string };
+    expect((init.headers as Record<string, string>)["x-api-key"]).toBe("fake-gateway-key");
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.tool_choice).toEqual({ type: "auto" });
+    expect(body).not.toHaveProperty("thinking");
     expect(body.max_tokens).toBe(1500);
-    expect(body.model).toBe("family-sonnet-2");
-    expect(body.tool_choice).toEqual({ type: "tool", name: "write_file" });
   });
 
-  it("a gateway error or a missing tool call is a failure, not a draft", async () => {
-    const a1 = makeAnthropic(env, (async () => json({ error: "x" }, 429)) as unknown as typeof fetch);
-    expect((await a1.complete({ model: "m", system: "s", user: "u", schema: {}, maxTokens: 10 })).ok).toBe(false);
-    const a2 = makeAnthropic(env, (async () => json({ content: [{ type: "text", text: "{}" }] })) as unknown as typeof fetch);
-    expect((await a2.complete({ model: "m", system: "s", user: "u", schema: {}, maxTokens: 10 })).ok).toBe(false);
+  it("accepts a plain JSON text reply (validated later), rejects anything else", () => {
+    expect(extractFile([{ type: "text", text: 'Here:\n{"version":1,"questions":[]}' }])).toBe('{"version":1,"questions":[]}');
+    expect(extractFile([{ type: "text", text: "no json here" }])).toBeNull();
+    expect(extractFile([{ type: "text", text: "{broken" }])).toBeNull();
+  });
+
+  it("a gateway error is one failed attempt: no retry", async () => {
+    const f = vi.fn(async () => json({ error: { type: "invalid_request_error" } }, 400));
+    const a = makeAnthropic(env, f as unknown as typeof fetch);
+    expect((await a.complete({ model: "claude-test-sonnet-x", system: "s", user: "u", schema: {}, maxTokens: 10 })).ok).toBe(false);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });
 

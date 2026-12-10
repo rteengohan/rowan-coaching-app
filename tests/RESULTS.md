@@ -36,3 +36,11 @@ None found.
 - `bash supabase/tests/run-local-mock.sh`: `113 passed, 0 failed (NOT a real Supabase database)`
 - Secret scan clean (325 files); no-privileged-keys PASS (316 files); `dist/` contains no gateway, GitHub or Stripe variable names.
 - All AI Gateway, GitHub and production-stamp behaviour is tested with fake fetch only. No live call was made.
+
+## Steps 13–15 release-blocker fixes (branch only), 2026-12-10
+- Gateway trust from the injected gateway URL only (no `*.netlify.app` wildcard), gateway-only key, explicit validated per-family models (no runtime listing), `tool_choice: auto` (never forced), no thinking, single request.
+- `npm run typecheck`: exit 0
+- `npm test`: `Test Files  22 passed (22)` / `Tests  382 passed (382)`
+- `E2E_PORT=8935 npx playwright test --trace off`: `106 passed (38.5s)`
+- `bash supabase/tests/run-local-mock.sh`: `118 passed, 0 failed (NOT a real Supabase database)` (5 new draft-slot RLS checks against the unchanged migration); self-test `4 of 4 bad cases correctly rejected`
+- Secret scan clean (326 files); no-privileged-keys PASS (317 files); `dist/` has no gateway, Anthropic or GitHub variable names; `content/checkin-questions.json` unchanged.

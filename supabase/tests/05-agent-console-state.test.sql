@@ -34,6 +34,11 @@ select rowan_test.throws($$update public.agent_console_audit set outcome = 'x'$$
 select rowan_test.throws($$delete from public.agent_console_events$$, 'rate-limit events cannot be deleted');
 select rowan_test.throws($$delete from public.agent_console_spend$$, 'spend rows cannot be deleted');
 select rowan_test.throws($$insert into public.agent_console_spend (day, usd) values (current_date, -1)$$, 'negative spend is refused');
+-- Draft slots (Steps 13-15): the server sends exactly this row with the super admin's own token.
+select rowan_test.lives($$insert into public.agent_console_idempotency (key, user_id, proposal_id, state, response_status, response_body) values ('draftslot-2026-12-11-1', '00000000-0000-4000-8000-00000000000c', '20000000-0000-4000-8000-0000000000f1', 'done', 0, '{"kind":"draft_slot"}')$$, 'super admin claims draft slot 1 under the deployed RLS');
+select rowan_test.throws($$insert into public.agent_console_idempotency (key, user_id, proposal_id, state, response_status, response_body) values ('draftslot-2026-12-11-1', '00000000-0000-4000-8000-00000000000c', '20000000-0000-4000-8000-0000000000f2', 'done', 0, '{}')$$, 'the same draft slot cannot be claimed twice');
+select rowan_test.ok(rowan_test.affected($$delete from public.agent_console_idempotency where key = 'draftslot-2026-12-11-1'$$) = 0, 'a used (done) draft slot cannot be deleted');
+select rowan_test.throws($$insert into public.agent_console_idempotency (key, user_id, proposal_id, state) values ('draftslot-2026-12-11-2', '00000000-0000-4000-8000-00000000000a', '20000000-0000-4000-8000-0000000000f3', 'done')$$, 'a slot cannot be claimed in another user''s name');
 reset role;
 
 -- ---- A again: still cannot read what R wrote
@@ -41,6 +46,7 @@ set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select rowan_test.ok((select count(*) from public.agent_console_proposals) = 0, 'non-super-admin sees no proposals');
 select rowan_test.ok((select count(*) from public.agent_console_audit) = 0, 'non-super-admin sees no audit rows');
+select rowan_test.throws($$insert into public.agent_console_idempotency (key, proposal_id, state) values ('draftslot-2026-12-11-2', '20000000-0000-4000-8000-0000000000f4', 'done')$$, 'a non-super-admin cannot claim a draft slot');
 reset role;
 
 set role anon;

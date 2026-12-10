@@ -260,9 +260,11 @@ export function AgentsConsole() {
             </div>
             <p className="muted">
               Drafting runs only when you press the button, through the Netlify AI Gateway on this site (included Netlify AI credits, no
-              personal Anthropic key). Each agent uses the newest gateway model of its own family ({agent ? `${agent.name}: ${agent.model}` : "opus, sonnet or haiku"}).
-              Class limit: {list.limits.draftsPerDay} agent drafts per day in total, counted before the call, up to{" "}
-              {list.limits.draftMaxOutputTokens} output tokens each and an instruction of at most {list.limits.instructionMaxChars} characters;
+              personal Anthropic key). Each agent uses the class model set for its own family ({agent ? `${agent.name}: ${agent.model}` : "opus, sonnet or haiku"}),
+              with no extended thinking. Class limit: {list.limits.draftsPerDay} agent draft attempts per day in total, counted before the
+              call. A failed attempt (an error, a refusal or an invalid file) still counts, and nothing is retried automatically. Each
+              attempt is limited to{" "}
+              {list.limits.draftMaxOutputTokens} output tokens and an instruction of at most {list.limits.instructionMaxChars} characters;
               drafts also stop at an estimated USD {list.limits.dailySpendCapUsd.toFixed(2)} per day. Manual proposals, rejection and
               approval are never blocked by the draft limit. Also: {list.limits.proposalsPerHour} proposals and{" "}
               {list.limits.approvalsPerHour} approvals per hour.

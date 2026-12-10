@@ -74,14 +74,9 @@ export function makeGitHub(env: Env, f: typeof fetch = timed(10_000)): GitHubPor
 
 /* ------------------------------------------------------------------ Claude via the Netlify AI Gateway */
 
-/**
- * Trusted gateway base URL, or null. Only an HTTPS Netlify-hosted origin is accepted: no
- * credentials, no custom port, and never the public Anthropic API (so a personal Anthropic key
- * can never be billed by mistake). Netlify Functions receive ANTHROPIC_BASE_URL from the AI
- * Gateway automatically; nothing is set by hand.
- */
-export function gatewayBase(env: Env): string | null {
-  const raw = env.ANTHROPIC_BASE_URL ?? "";
+/** A bare HTTPS origin with no credentials, port, query or fragment, or null. */
+function strictHttpsUrl(raw: string | undefined): URL | null {
+  if (!raw) return null;
   let u: URL;
   try {
     u = new URL(raw);
@@ -89,85 +84,102 @@ export function gatewayBase(env: Env): string | null {
     return null;
   }
   if (u.protocol !== "https:" || u.username || u.password || u.port || u.search || u.hash) return null;
-  const host = u.hostname.toLowerCase();
-  const netlifyHost = host === "netlify.app" || host.endsWith(".netlify.app") || host === "netlify.com" || host.endsWith(".netlify.com");
-  if (!netlifyHost) return null;
-  return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+  return u;
 }
 
-/** The gateway credential: the gateway-issued key first, then the gateway-injected Anthropic key. */
+/**
+ * The trusted gateway endpoint base, or null. Trust comes ONLY from the platform-injected
+ * gateway URL (NETLIFY_AI_GATEWAY_URL, or NETLIFY_AI_GATEWAY_BASE_URL): any *.netlify.app host
+ * is NOT trusted, because ordinary sites there can be attacker-controlled. ANTHROPIC_BASE_URL,
+ * when present, must share that exact origin; an override to any other origin is refused.
+ * The public Anthropic API is never used, so a personal key can never be billed.
+ */
+export function gatewayBase(env: Env): string | null {
+  const trusted = strictHttpsUrl(env.NETLIFY_AI_GATEWAY_URL ?? env.NETLIFY_AI_GATEWAY_BASE_URL);
+  if (!trusted) return null;
+  const anthropic = env.ANTHROPIC_BASE_URL === undefined ? null : strictHttpsUrl(env.ANTHROPIC_BASE_URL);
+  if (env.ANTHROPIC_BASE_URL !== undefined && !anthropic) return null;
+  if (anthropic && anthropic.origin !== trusted.origin) return null;
+  const chosen = anthropic ?? trusted;
+  return `${chosen.origin}${chosen.pathname.replace(/\/+$/, "")}`;
+}
+
+/** Gateway-issued credential only. A personal ANTHROPIC_API_KEY is never used. */
 export function gatewayKey(env: Env): string | null {
-  const k = env.NETLIFY_AI_GATEWAY_KEY || env.ANTHROPIC_API_KEY || "";
+  const k = env.NETLIFY_AI_GATEWAY_KEY ?? "";
   return k.length >= 8 ? k : null;
 }
 
 const MODEL_FAMILIES = new Set(["opus", "sonnet", "haiku"]);
 
+/**
+ * The model for an agent family comes from an explicit, non-secret Netlify setting
+ * (ANTHROPIC_MODEL_OPUS / _SONNET / _HAIKU; class defaults are documented outside the repo).
+ * The value must be a Claude model id of that same family. No runtime model listing.
+ */
+export function familyModel(env: Env, alias: string): string | null {
+  if (!MODEL_FAMILIES.has(alias)) return null;
+  const v = env[`ANTHROPIC_MODEL_${alias.toUpperCase()}`] ?? "";
+  if (!/^claude-[a-z0-9][a-z0-9.-]{2,60}$/.test(v)) return null;
+  return v.split("-").includes(alias) ? v : null;
+}
+
+/** Pull the JSON file out of the reply: the write_file tool input, else one JSON object in text. */
+export function extractFile(content: Array<{ type: string; name?: string; input?: unknown; text?: string }>): string | null {
+  const call = content.find((c) => c.type === "tool_use" && c.name === "write_file");
+  if (call && call.input && typeof call.input === "object") return JSON.stringify(call.input);
+  const text = content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    return JSON.stringify(JSON.parse(text.slice(start, end + 1)));
+  } catch {
+    return null;
+  }
+}
+
 export function makeAnthropic(env: Env, f: typeof fetch = timed(50_000)): AnthropicPort {
   const base = gatewayBase(env);
   const key = gatewayKey(env);
-  const headers = (): Record<string, string> => ({
-    "content-type": "application/json",
-    "x-api-key": key ?? "",
-    "anthropic-version": "2023-06-01",
-  });
-  let models: Promise<Array<{ id: string; created_at?: string }>> | null = null;
   return {
     available: () => base !== null && key !== null,
 
     async resolveModel(alias) {
-      if (!base || !key || !MODEL_FAMILIES.has(alias)) return null;
-      // Optional explicit override; otherwise the newest model of the agent's family that the
-      // gateway lists (listing models is free). No model id is hard-coded in the repository.
-      const override = env[`ANTHROPIC_MODEL_${alias.toUpperCase()}`];
-      if (override && /^[a-z0-9.-]{3,80}$/.test(override) && override.includes(alias)) return override;
-      models ??= (async () => {
-        const r = await f(`${base}/v1/models?limit=100`, { headers: headers(), redirect: "error" });
-        if (!r.ok) return [];
-        const j = (await r.json()) as { data?: Array<{ id?: unknown; created_at?: unknown }> };
-        return (j.data ?? [])
-          .filter((m): m is { id: string; created_at?: string } => typeof m.id === "string" && /^[a-z0-9.-]{3,80}$/.test(m.id))
-          .map((m) => ({ id: m.id, ...(typeof m.created_at === "string" ? { created_at: m.created_at } : {}) }));
-      })().catch(() => []);
-      const list = (await models).filter((m) => m.id.split("-").includes(alias));
-      if (list.length === 0) {
-        models = null; // retry the listing on the next draft
-        return null;
-      }
-      list.sort((x, y) => (y.created_at ?? "").localeCompare(x.created_at ?? "") || y.id.localeCompare(x.id));
-      return list[0]!.id;
+      return base && key ? familyModel(env, alias) : null;
     },
 
     async complete({ model, system, user, schema, maxTokens }): Promise<AnthropicResult> {
       if (!base || !key) return { ok: false, reason: "error" };
-      // Structured output by forcing one tool call whose input schema is the file schema.
+      // Compatible structured output: offer exactly one tool with the file schema and let the
+      // model choose it (tool_choice "auto"); forced tool choice is rejected by the newest
+      // models. No extended thinking. A plain JSON reply is also accepted, and the server then
+      // validates it against the schema. One request, no retries.
       const r = await f(`${base}/v1/messages`, {
         method: "POST",
         redirect: "error",
-        headers: headers(),
+        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
           model,
           max_tokens: maxTokens,
           system,
           messages: [{ role: "user", content: user }],
-          tools: [{ name: "write_file", description: "Write the complete new check-in questions file.", input_schema: schema }],
-          tool_choice: { type: "tool", name: "write_file" },
+          tools: [{ name: "write_file", description: "Write the complete new check-in questions file. Call this exactly once.", input_schema: schema }],
+          tool_choice: { type: "auto" },
         }),
       });
       if (!r.ok) return { ok: false, reason: "error" };
       const j = (await r.json()) as {
         stop_reason?: string;
-        content?: Array<{ type: string; name?: string; input?: unknown }>;
+        content?: Array<{ type: string; name?: string; input?: unknown; text?: string }>;
         usage?: { input_tokens?: number; output_tokens?: number };
       };
       const inputTokens = j.usage?.input_tokens ?? 0;
       const outputTokens = j.usage?.output_tokens ?? 0;
       if (j.stop_reason === "refusal") return { ok: false, reason: "refusal", inputTokens, outputTokens };
       if (j.stop_reason === "max_tokens") return { ok: false, reason: "max_tokens", inputTokens, outputTokens };
-      const call = (j.content ?? []).find((c) => c.type === "tool_use" && c.name === "write_file");
-      return call && call.input && typeof call.input === "object"
-        ? { ok: true, text: JSON.stringify(call.input), inputTokens, outputTokens }
-        : { ok: false, reason: "error", inputTokens, outputTokens };
+      const text = extractFile(j.content ?? []);
+      return text ? { ok: true, text, inputTokens, outputTokens } : { ok: false, reason: "error", inputTokens, outputTokens };
     },
   };
 }
