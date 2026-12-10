@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
+import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { HowItWorks } from "../../src/pages/HowItWorks.tsx";
 import { Resources } from "../../src/pages/Resources.tsx";
@@ -9,7 +10,7 @@ import { Team } from "../../src/pages/Team.tsx";
 function hrefs(c: HTMLElement): string[] {
   return Array.from(c.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "");
 }
-function mount(ui: React.ReactElement) {
+function mount(ui: ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>).container;
 }
 
