@@ -72,3 +72,9 @@ None found.
 - No sideways scroll on the new pages at 320, 390 and 1280 px in light and dark.
 - Isolation fix found by the tests: Progress counted other pilot clients' challenge days; now client-scoped.
 - validate-agents OK (19 agents); plugin validate passed; secret scan clean (364 files); no-privileged-keys PASS (355 files); `content/checkin-questions.json` unchanged; no `netlify/`, `supabase/` or `src/auth/` changes.
+
+## Coach media exact-path fix and native Ellis check, 2026-12-10
+- Finding: `private.coach_can_read_media` allowed any object in a shared item's folder. Forward migration `supabase/migrations/20261210000600_coach_media_exact_path.sql` now also requires `items.media_path = object_name` (same signature and grants). Not applied to any live database.
+- New local section `supabase/tests/06-coach-media-exact-path.test.sql`. Without the migration, the sibling assertions fail (`123 passed, 5 failed`). With it: `bash supabase/tests/run-local-mock.sh` gives `134 passed, 0 failed (NOT a real Supabase database)`, including Vera's extra negatives (no media_path, cross-folder path refused, re-pointed path). Self-test 4 of 4.
+- Vera (native `security-engineer`): approve, no blocking findings; her two suggested test additions were made.
+- Ellis (native `coaching-finance-analyst`, now loadable): the top cost risk is unknown real clip size and the behaviour past the free 1 GB (no overage or hard-stop detail in the supplied rates). 4-week storage estimates for the pilot: keep 4 weeks 540 MB; delete 14 days after the call about 270 MB; delete after review about 135 MB. Egress is not the constraint. Decisions for Rowan: backend or on-device only, retention, a clip-size cap with a short measurement, a paid-tier trigger.

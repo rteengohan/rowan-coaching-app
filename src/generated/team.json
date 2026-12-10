@@ -711,6 +711,11 @@
           "task": "Supabase email/password, confirmation, recovery and reset, Google (PKCE) sign-in; AuthProvider with independent coach and developer flags; fail-closed RequireAuth; server `verifyUser` using the user's own token",
           "files": "`src/auth/*`, `src/app/RequireAuth.tsx`, `src/pages/auth/*`, `src/pages/app/*`, `netlify/functions/_shared/auth.mts`, `tests/unit/auth-guard.test.tsx`, `tests/unit/verify-user.test.ts`",
           "verified": "typecheck ok; 16/16 tests; no-privileged-keys scan PASS"
+        },
+        {
+          "task": "Narrow forward migration: the coach reads only the exact shared media object, never an unshared sibling in the same folder; local negative tests",
+          "files": "`supabase/migrations/20261210000600_coach_media_exact_path.sql`, `supabase/tests/06-coach-media-exact-path.test.sql`, `supabase/tests/run-local-mock.sh`",
+          "verified": "DB local mock 134/0; fails without the fix"
         }
       ]
     }
