@@ -4,6 +4,7 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 // Order matters: tokens first, then base. The UI kit css is imported by src/ui/index.ts.
 import "./styles/tokens.css";
 import "./styles/base.css";
+import "./styles/app.css";
 import { routes } from "./app/routes.tsx";
 import { registerServiceWorker } from "./pwa/register.ts";
 
