@@ -191,7 +191,7 @@ export const copy = {
     askRowan: "Ask Rowan",
     askHint: "Stuck on form or have a question? Send a clip or a note. It takes about 10 seconds.",
 
-    coachCardTitle: "From Coach Rowan",
+    coachCardTitle: (coachName: string) => `From ${coachName}`,
     coachEmptyTitle: "Nothing new yet",
     coachEmptyBody: "When Coach Rowan replies or adds a next step, it shows up here. Ask Rowan above to start.",
     replyTag: "Reply",
