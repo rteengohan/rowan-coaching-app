@@ -42,6 +42,8 @@ const NEXT = JSON.stringify({
 });
 
 class FakeState implements ConsoleState {
+  draftSlots = new Map<string, number>();
+  async claimDraftSlot(day: string, _u: string, max: number) { const n = this.draftSlots.get(day) ?? 0; if (n >= max) return false; this.draftSlots.set(day, n + 1); return true; }
   proposals = new Map<string, Proposal>();
   idem = new Map<string, IdemRecord>();
   events: Array<{ kind: string; userId: string; at: number }> = [];
@@ -78,14 +80,14 @@ function makeDeps(over: { user?: typeof ADMIN | null; env?: Env; fileSha?: strin
     getFile: vi.fn(async () => ({ ...file })),
     putFile: vi.fn(async () => ({ ok: true as const, commitSha: COMMIT_SHA })),
   } satisfies GitHubPort;
-  const anthropic = over.anthropic ?? { complete: vi.fn(async () => ({ ok: true as const, text: NEXT, inputTokens: 1000, outputTokens: 500 })) };
+  const anthropic = over.anthropic ?? { available: () => true, resolveModel: async (a: string) => `fake-${a}-model`, complete: vi.fn(async () => ({ ok: true as const, text: NEXT, inputTokens: 1000, outputTokens: 500 })) };
   const state = new FakeState();
   let t = Date.parse("2026-12-10T12:00:00Z");
   const deps: ConsoleDeps = {
     verifyUser: async () => (over.user === undefined ? ADMIN : over.user),
     github,
     anthropic,
-    netlify: { latestDeploy: vi.fn(async () => ({ state: "live" as const, url: "https://demo.example.com" })) },
+    netlify: { checkProduction: vi.fn(async () => ({ state: "live" as const, url: "https://demo.example.com" })) },
     state,
     repo: repoFs,
     env: over.env ?? {},
@@ -277,18 +279,50 @@ describe("agent (paid) proposals", () => {
   const paidEnv: Env = { PAID_ACTIONS_ENABLED: "true", ANTHROPIC_API_KEY: "fake-not-a-key", ANTHROPIC_MODEL_OPUS: "fake-model-id" };
   const agentBody = { source: "agent", agentId: "coaching-product-specialist", instruction: "Make the obstacle question gentler." };
 
-  it("PAID_ACTIONS_ENABLED unset -> 403 Needs account, anthropic never called", async () => {
-    const { deps, anthropic } = makeDeps({ env: { ANTHROPIC_API_KEY: "fake-not-a-key", ANTHROPIC_MODEL_OPUS: "fake-model-id" } });
+  it("gateway unavailable -> 403 Needs account, anthropic never called (PAID_ACTIONS_ENABLED is irrelevant)", async () => {
+    const anthropic = { available: () => false, resolveModel: vi.fn(async () => "x"), complete: vi.fn() };
+    const { deps } = makeDeps({ anthropic, env: { PAID_ACTIONS_ENABLED: "true" } });
     const r = await handlePropose(req("propose", { body: agentBody }), deps);
     expect(r.status).toBe(403);
     expect(await r.json()).toMatchObject({ label: "Needs account", code: "needs_account" });
+    expect(anthropic.resolveModel).not.toHaveBeenCalled();
     expect(anthropic.complete).not.toHaveBeenCalled();
   });
 
-  it("missing model mapping -> Needs account", async () => {
-    const { deps, anthropic } = makeDeps({ env: { PAID_ACTIONS_ENABLED: "true", ANTHROPIC_API_KEY: "fake-not-a-key" } });
-    expect((await handlePropose(req("propose", { body: agentBody }), deps)).status).toBe(403);
+  it("no gateway model for the agent's family -> 503, no draft slot used, never called", async () => {
+    const anthropic = { available: () => true, resolveModel: vi.fn(async () => null), complete: vi.fn() };
+    const { deps, state } = makeDeps({ anthropic });
+    const r = await handlePropose(req("propose", { body: agentBody }), deps);
+    expect(r.status).toBe(503);
     expect(anthropic.complete).not.toHaveBeenCalled();
+    expect([...state.draftSlots.values()].reduce((a, b) => a + b, 0)).toBe(0);
+  });
+
+  it("class limit: at most 2 agent drafts per day, even when 4 run concurrently; manual and approval unaffected", async () => {
+    const { deps, anthropic, github } = makeDeps();
+    const runs = await Promise.all(
+      [0, 1, 2, 3].map((i) => handlePropose(req("propose", { body: { ...agentBody, instruction: `Reword question ${i}` } }), deps)),
+    );
+    const codes = await Promise.all(runs.map(async (r) => [r.status, ((await r.json()) as { code?: string }).code] as const));
+    expect(anthropic.complete).toHaveBeenCalledTimes(2);
+    expect(codes.filter(([st, c]) => st === 429 && c === "draft_limit")).toHaveLength(2);
+    const drafted = (await Promise.all(runs.filter((r) => r.status === 201))).length;
+    expect(drafted).toBeLessThanOrEqual(2);
+    // A manual proposal still works, and approving a drafted proposal is never blocked by the limit.
+    const m = await propose(deps, NEXT.replace("small step", "tiny step"));
+    expect(m.status).toBe(201);
+    const ok = await approve(deps, m.body.proposal, "key-limit-000000000001");
+    expect(ok.status).toBe(200);
+    expect(github.putFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("approval of an agent proposal is not blocked by the spend cap (already paid)", async () => {
+    const { deps, state } = makeDeps({ env: { AGENT_DAILY_SPEND_CAP_USD: "0.000001" } });
+    const r = await handlePropose(req("propose", { body: agentBody }), deps);
+    expect(r.status).toBe(201);
+    const p = ((await r.json()) as { proposal: Proposal }).proposal;
+    expect(await state.getSpend("2026-12-10")).toBeGreaterThan(0);
+    expect((await approve(deps, p, "key-spent-00000000001")).status).toBe(200);
   });
 
   it("with fakes configured: calls the agent once, validates output, records spend", async () => {
@@ -323,7 +357,7 @@ describe("agent (paid) proposals", () => {
   });
 
   it("agent refusal is surfaced and nothing is stored", async () => {
-    const refusing: AnthropicPort = { complete: vi.fn(async () => ({ ok: false as const, reason: "refusal" as const })) };
+    const refusing: AnthropicPort = { available: () => true, resolveModel: async (a: string) => `fake-${a}-model`, complete: vi.fn(async () => ({ ok: false as const, reason: "refusal" as const })) };
     const { deps, state } = makeDeps({ env: { ...paidEnv, ANTHROPIC_MODEL_SONNET: "x", ANTHROPIC_MODEL_HAIKU: "x" }, anthropic: refusing });
     expect((await handlePropose(req("propose", { body: agentBody }), deps)).status).toBe(502);
     expect(state.proposals.size).toBe(0);
@@ -343,15 +377,15 @@ describe("list and deploy status", () => {
       expect(a.personality.length).toBeGreaterThan(0);
     }
     expect(j.agents.find((a) => a.id === "agent-console-engineer")?.name).toBe("Arlo");
-    expect(j.capabilities.agentDraft).toBe("Needs account");
+    expect(j.capabilities.agentDraft).toBe("Live"); // fake gateway available; nothing is called on list
   });
 
-  it("deploy status without Netlify env -> Needs account; with fakes -> live", async () => {
-    const r1 = await handleDeployStatus(req(`deploy-status?commit=${COMMIT_SHA}`), makeDeps().deps);
-    expect(await r1.json()).toMatchObject({ label: "Needs account" });
-    const { deps } = makeDeps({ env: { NETLIFY_SITE_ID: "fake-site", NETLIFY_AUTH_TOKEN: "fake" } });
+  it("deploy status: live only on the exact production stamp; pending or unverified otherwise", async () => {
+    const { deps } = makeDeps();
     const r2 = await handleDeployStatus(req(`deploy-status?commit=${COMMIT_SHA}`), deps);
-    expect(await r2.json()).toMatchObject({ state: "live", url: "https://demo.example.com" });
+    expect(await r2.json()).toMatchObject({ state: "live", label: "Live", commit: COMMIT_SHA });
+    deps.netlify = { checkProduction: async () => { throw new Error("timeout"); } };
+    expect(await (await handleDeployStatus(req(`deploy-status?commit=${COMMIT_SHA}`), deps)).json()).toMatchObject({ state: "unverified" });
     expect((await handleDeployStatus(req("deploy-status?commit=../x"), deps)).status).toBe(400);
   });
 });

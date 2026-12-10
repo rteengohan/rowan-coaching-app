@@ -39,6 +39,7 @@ export function failClosedState(): ConsoleState {
     countEvents: no,
     addSpend: no,
     getSpend: no,
+    claimDraftSlot: no,
     appendAudit: no,
   };
 }
@@ -153,6 +154,24 @@ export function makeSupabaseConsoleState(d: SupabaseStateDeps): ConsoleState {
     async getSpend(day) {
       const r = await rows<{ usd: number | string }>(await call("GET", `agent_console_spend?day=eq.${enc(day)}&select=usd&limit=10000`));
       return r.reduce((sum, x) => sum + Number(x.usd), 0);
+    },
+
+    async claimDraftSlot(day, userId, max) {
+      // Each slot is a primary-key row in the idempotency table ("draftslot-<day>-<n>"), so two
+      // concurrent drafts can never take the same slot. Stored as "done", so the existing RLS
+      // delete policy (in-progress claims only) cannot free it again. No schema change needed.
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new StateUnavailableError("bad day");
+      for (let n = 1; n <= max; n++) {
+        const res = await call(
+          "POST",
+          "agent_console_idempotency",
+          { key: `draftslot-${day}-${n}`, user_id: userId, proposal_id: crypto.randomUUID(), state: "done", response_status: 0, response_body: { kind: "draft_slot" } },
+          { prefer: "return=minimal" },
+        );
+        if (res.ok) return true;
+        if (res.status !== 409) throw new StateUnavailableError(`Could not reserve a draft slot (${res.status})`);
+      }
+      return false;
     },
 
     async appendAudit(e: AuditEntry) {

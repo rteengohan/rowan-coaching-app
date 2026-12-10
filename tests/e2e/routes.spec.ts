@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // Public pages render inside the app shell (not a 404), and every function route answers JSON,
@@ -30,9 +31,10 @@ for (const [path, heading] of pages) {
   });
 }
 
-test('check-in shows exactly the three questions from content/checkin-questions.json', async ({ page }) => {
+test('check-in shows every question from content/checkin-questions.json', async ({ page }) => {
+  const file = JSON.parse(readFileSync('content/checkin-questions.json', 'utf8')) as { questions: unknown[] };
   await page.goto('/demo/check-in');
-  await expect(page.getByTestId('checkin-question')).toHaveCount(3);
+  await expect(page.getByTestId('checkin-question')).toHaveCount(file.questions.length);
 });
 
 test('team page lists 16 agents', async ({ page }) => {

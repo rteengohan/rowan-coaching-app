@@ -75,6 +75,11 @@ export interface ConsoleState {
   recordEvent(kind: "propose" | "approve", userId: string, atMs: number): Promise<void>;
   countEvents(kind: "propose" | "approve", userId: string, sinceMs: number): Promise<number>;
   addSpend(day: string, usd: number): Promise<void>;
+  /**
+   * Atomically take one of `max` draft slots for `day` (shared by every user). Returns false
+   * when all are taken. Taken before any paid call, so concurrent drafts cannot exceed `max`.
+   */
+  claimDraftSlot(day: string, userId: string, max: number): Promise<boolean>;
   getSpend(day: string): Promise<number>;
   appendAudit(e: AuditEntry): Promise<void>;
 }
@@ -95,13 +100,22 @@ export type AnthropicResult =
   | { ok: false; reason: "refusal" | "max_tokens" | "error"; inputTokens?: number; outputTokens?: number };
 
 export interface AnthropicPort {
+  /** True only when the Netlify AI Gateway credentials and a trusted gateway base URL are present. */
+  available(): boolean;
+  /** Map an agent's model alias (opus / sonnet / haiku) to a gateway model id, or null. */
+  resolveModel(alias: string): Promise<string | null>;
   complete(args: { model: string; system: string; user: string; schema: object; maxTokens: number }): Promise<AnthropicResult>;
 }
 
-export type DeployInfo = { state: "pending" | "building" | "live" | "deploy_failed"; url?: string; deployId?: string };
+/**
+ * Production deploy check against the public build stamp. "live" ONLY when the production
+ * site serves exactly the approved commit; an older stamp is "pending"; any error or timeout
+ * is "unverified". Never "live" by default.
+ */
+export type DeployInfo = { state: "live" | "pending" | "unverified"; url: string; servedCommit?: string };
 
 export interface NetlifyPort {
-  latestDeploy(commitSha: string): Promise<DeployInfo>;
+  checkProduction(commitSha: string): Promise<DeployInfo>;
 }
 
 /** Read-only access to repo files (agent definitions, skills, knowledge). Paths are repo-relative. */
@@ -136,8 +150,12 @@ export const LIMITS = {
   approvalsPerHour: 5,
   maxBodyBytes: 64 * 1024,
   maxFileBytes: 16 * 1024,
-  maxInstructionChars: 2000,
-  agentMaxTokens: 4096,
+  maxInstructionChars: 600,
+  agentMaxTokens: 1500,
+  /** Upper bound on the system prompt (agent body + skills + knowledge list), in characters. */
+  maxSystemChars: 24_000,
+  /** Class limit: owner draft attempts per UTC day, across all users, counted before the call. */
+  draftsPerDay: 2,
   defaultDailySpendCapUsd: 1,
   // Conservative per-million-token estimates used only for the spend cap. Override with env.
   defaultPriceInPerMTok: 5,
@@ -421,19 +439,6 @@ async function listAgents(repo: RepoFiles): Promise<AgentSummary[]> {
 
 /* ------------------------------------------------------------------ capability gates */
 
-function modelEnvName(alias: string): string | null {
-  return /^[a-z]{1,20}$/.test(alias) ? `ANTHROPIC_MODEL_${alias.toUpperCase()}` : null;
-}
-
-/** Returns the model id from env, or null when paid agent drafting is not available. */
-function agentModel(env: Env, alias: string): string | null {
-  if (env.PAID_ACTIONS_ENABLED !== "true") return null;
-  if (!env.ANTHROPIC_API_KEY) return null;
-  const name = modelEnvName(alias);
-  const model = name ? env[name] : undefined;
-  return model && model.length > 0 ? model : null;
-}
-
 function numEnv(env: Env, name: string, dflt: number): number {
   const v = Number(env[name]);
   return Number.isFinite(v) && v >= 0 && env[name] !== undefined && env[name] !== "" ? v : dflt;
@@ -447,6 +452,14 @@ function spendCap(env: Env): number {
 function looksLikePersonalData(s: string): boolean {
   return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || /(?:\+?\d[\s().-]?){9,}/.test(s);
 }
+
+/** Clip a prompt part to a character budget (keeps the start, marks the cut). */
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max)}\n[...truncated to stay within the class token budget]`;
+}
+
+/** The one production site this console verifies (public build stamp at /version.json). */
+export const PRODUCTION_ORIGIN = "https://rowan-coaching-app.netlify.app";
 
 /* ------------------------------------------------------------------ handlers */
 
@@ -464,19 +477,27 @@ export async function handleList(req: Request, deps: ConsoleDeps): Promise<Respo
   } catch {
     target = null;
   }
-  const paidOn = deps.env.PAID_ACTIONS_ENABLED === "true" && Boolean(deps.env.ANTHROPIC_API_KEY);
+  // No model or gateway call here: the page load never spends anything.
+  const draftOn = deps.anthropic.available();
   const label = (ok: boolean): StatusLabel => (ok ? "Live" : "Needs account");
   return respond({
-    agents: agents.map((a) => ({ ...a, canDraft: agentModel(deps.env, a.model) !== null })),
+    agents: agents.map((a) => ({ ...a, canDraft: draftOn })),
     target,
     allowedPath: ALLOWED_PATH,
     capabilities: {
       readFile: label(target !== null),
-      agentDraft: label(paidOn),
+      agentDraft: label(draftOn),
       commit: label(deps.github.canWrite()),
-      deployStatus: label(Boolean(deps.env.NETLIFY_SITE_ID && deps.env.NETLIFY_AUTH_TOKEN)),
+      deployStatus: "Live" as StatusLabel, // public build stamp, no token needed
     },
-    limits: { proposalsPerHour: LIMITS.proposalsPerHour, approvalsPerHour: LIMITS.approvalsPerHour, dailySpendCapUsd: spendCap(deps.env) },
+    limits: {
+      proposalsPerHour: LIMITS.proposalsPerHour,
+      approvalsPerHour: LIMITS.approvalsPerHour,
+      dailySpendCapUsd: spendCap(deps.env),
+      draftsPerDay: LIMITS.draftsPerDay,
+      draftMaxOutputTokens: LIMITS.agentMaxTokens,
+      instructionMaxChars: LIMITS.maxInstructionChars,
+    },
   });
 }
 
@@ -505,8 +526,8 @@ export async function handlePropose(req: Request, deps: ConsoleDeps): Promise<Re
     if (typeof body.agentId !== "string") return fail(400, "bad_request", "agentId is required");
     agent = await loadAgent(deps.repo, body.agentId);
     if (!agent) return fail(404, "unknown_agent", "No such agent");
-    model = agentModel(deps.env, agent.model);
-    if (!model) return fail(403, "needs_account", "Agent drafting is off: paid actions, the Claude key or the model mapping is not configured", "Needs account");
+    if (!deps.anthropic.available())
+      return fail(403, "needs_account", "Agent drafting is off: the Netlify AI Gateway is not available to this function", "Needs account");
     if (typeof body.instruction !== "string" || body.instruction.trim().length === 0 || body.instruction.length > LIMITS.maxInstructionChars)
       return fail(400, "bad_request", `instruction must be 1 to ${LIMITS.maxInstructionChars} characters`);
     if (looksLikePersonalData(body.instruction)) {
@@ -524,6 +545,18 @@ export async function handlePropose(req: Request, deps: ConsoleDeps): Promise<Re
     await audit("spend_cap");
     return fail(429, "spend_cap", "The daily spend cap for agent drafts is reached", "Needs owner approval");
   }
+  if (source === "agent" && agent) {
+    model = await deps.anthropic.resolveModel(agent.model);
+    if (!model) {
+      await audit("model_unavailable");
+      return fail(503, "model_unavailable", `No gateway model is available for "${agent.model}". Nothing was charged.`, "Needs account");
+    }
+    // Take a daily draft slot BEFORE the paid call; concurrent requests cannot exceed the limit.
+    if (!(await deps.state.claimDraftSlot(day, user.userId, LIMITS.draftsPerDay))) {
+      await audit("draft_limit");
+      return fail(429, "draft_limit", `The class limit of ${LIMITS.draftsPerDay} agent drafts per day is reached. Manual proposals and approvals still work.`);
+    }
+  }
   await deps.state.recordEvent("propose", user.userId, nowMs);
 
   const current = await deps.github.getFile("main", pc.path);
@@ -536,12 +569,12 @@ export async function handlePropose(req: Request, deps: ConsoleDeps): Promise<Re
       const t = await deps.repo.readText(`.claude/skills/${s}/SKILL.md`);
       if (t) skillDocs.push(`## Skill: ${s}\n${t}`);
     }
-    const system = [
+    const system = clip([
       agent.body,
       ...skillDocs,
       `## Your knowledge files\n${agent.knowledgeFiles.map((f) => `- knowledge/${agent.id}/${f}`).join("\n")}`,
-      "## Output rule\nReturn ONLY the complete new JSON file. It must match the schema exactly. No commentary.",
-    ].join("\n\n");
+      "## Output rule\nCall the write_file tool once with the complete new file. It must match the schema exactly.",
+    ].join("\n\n"), LIMITS.maxSystemChars);
     const userMsg = `Current ${pc.path}:\n${current.content}\n\nInstruction from the super admin:\n${body.instruction as string}`;
     const r = await deps.anthropic.complete({ model, system, user: userMsg, schema: CHECKIN_OUTPUT_SCHEMA, maxTokens: LIMITS.agentMaxTokens });
     const usd =
@@ -631,8 +664,7 @@ export async function handleApprove(req: Request, deps: ConsoleDeps): Promise<Re
   if ((await deps.state.countEvents("approve", user.userId, nowMs - HOUR)) >= LIMITS.approvalsPerHour)
     return refuse(429, "rate_limited", `Limit: ${LIMITS.approvalsPerHour} approvals per hour`);
   await deps.state.recordEvent("approve", user.userId, nowMs);
-  if (p.source === "agent" && (await deps.state.getSpend(dayOf(nowMs))) >= spendCap(deps.env))
-    return refuse(429, "spend_cap", "The daily spend cap for agent drafts is exceeded", "Needs owner approval");
+  // No spend or draft-limit check here: the draft was already paid for, and approving costs nothing.
   if (!deps.github.canWrite()) return refuse(503, "needs_account", "GitHub write access is not configured", "Needs account");
 
   const current = await deps.github.getFile("main", p.path);
@@ -672,7 +704,8 @@ export async function handleApprove(req: Request, deps: ConsoleDeps): Promise<Re
   }
 
   await deps.state.transitionProposal(p.id, "approving", { ...p, status: "committed", commitSha: put.commitSha });
-  const result = { status: "committed", proposalId: p.id, commitSha: put.commitSha, branch: "main", diffHash: p.diffHash };
+  const commitUrl = /^[0-9a-f]{40}$/.test(put.commitSha) ? `https://github.com/rteengohan/rowan-coaching-app/commit/${put.commitSha}` : null;
+  const result = { status: "committed", proposalId: p.id, path: p.path, commitSha: put.commitSha, commitUrl, branch: "main", diffHash: p.diffHash };
   await deps.state.setIdempotency(key, { state: "done", userId: user.userId, proposalId, status: 200, body: result });
   await deps.state.appendAudit({ at, userId: user.userId, action: "approve", outcome: "ok", proposalId, diffHash: p.diffHash, baseSha: p.baseSha, commitSha: put.commitSha });
   return respond(result, 200);
@@ -705,12 +738,11 @@ export async function handleDeployStatus(req: Request, deps: ConsoleDeps): Promi
   if (bad) return bad;
   const commit = new URL(req.url).searchParams.get("commit") ?? "";
   if (!/^[0-9a-f]{40}$/.test(commit)) return fail(400, "bad_request", "commit must be a 40-character hex sha");
-  if (!deps.env.NETLIFY_SITE_ID || !deps.env.NETLIFY_AUTH_TOKEN)
-    return respond({ state: "unknown", label: "Needs account", note: "Netlify deploy status is not configured" });
+  let d: DeployInfo;
   try {
-    const d = await deps.netlify.latestDeploy(commit);
-    return respond({ ...d, label: d.state === "live" ? "Live" : undefined });
+    d = await deps.netlify.checkProduction(commit);
   } catch {
-    return fail(502, "netlify_error", "Could not read the deploy status");
+    d = { state: "unverified", url: PRODUCTION_ORIGIN };
   }
+  return respond({ ...d, commit, label: d.state === "live" ? "Live" : undefined });
 }

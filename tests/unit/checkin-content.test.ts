@@ -49,8 +49,10 @@ function strings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("check-in questions content", () => {
-  it("has exactly 3 questions: win, obstacle, next", () => {
-    expect(content.questions.map((q: { id: string }) => q.id)).toEqual(["win", "obstacle", "next"]);
+  it("starts with the original three questions (win, obstacle, next); later additive questions are allowed", () => {
+    const ids = content.questions.map((q: { id: string }) => q.id);
+    expect(ids.slice(0, 3)).toEqual(["win", "obstacle", "next"]);
+    expect(ids.length).toBeLessThanOrEqual(6); // the schema's maxItems
   });
 
   it("validates against the schema", () => {

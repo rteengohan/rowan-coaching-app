@@ -16,12 +16,20 @@ type ListResponse = {
   target: { path: string; sha: string; content: string } | null;
   allowedPath: string;
   capabilities: { readFile: StatusLabel; agentDraft: StatusLabel; commit: StatusLabel; deployStatus: StatusLabel };
-  limits: { proposalsPerHour: number; approvalsPerHour: number; dailySpendCapUsd: number };
+  limits: {
+    proposalsPerHour: number;
+    approvalsPerHour: number;
+    dailySpendCapUsd: number;
+    draftsPerDay: number;
+    draftMaxOutputTokens: number;
+    instructionMaxChars: number;
+  };
 };
 type DiffLine = { op: "same" | "add" | "del"; text: string };
 type Proposal = { id: string; path: string; baseSha: string; diff: DiffLine[]; diffHash: string; agentId: string | null; source: string; status: string };
 type ApiError = { error: string; code: string; label?: StatusLabel; details?: string[] };
-type Deploy = { state: string; url?: string; label?: StatusLabel };
+type Deploy = { state: "live" | "pending" | "unverified"; url?: string; servedCommit?: string; commit?: string; label?: StatusLabel };
+type ApproveResult = { status: string; path?: string; commitSha: string; commitUrl?: string | null; diffHash?: string };
 
 const copy = {
   title: "Agents console",
@@ -40,13 +48,27 @@ const copy = {
   rollback: "Rollback: use Netlify instant rollback to the previous production deploy, then propose a revert through this console.",
 };
 
-const DEPLOY_TEXT: Record<string, string> = {
-  pending: "Waiting for Netlify to start the production deploy",
-  building: "Production deploy building (tests run first)",
-  live: "Live: the production deploy succeeded",
-  deploy_failed: "Deploy failed: the previous version stays live",
-  unknown: "Deploy status unavailable",
+const DEPLOY_TEXT: Record<Deploy["state"], string> = {
+  pending: "Pending: production does not serve this commit yet (tests run in the production build first)",
+  live: "Live: the production site's build stamp matches this exact commit",
+  unverified: "Unverified: the production build stamp could not be read. This is not shown as live.",
 };
+const POLL_LIMIT = 60; // 60 checks, 5 seconds apart
+
+/** A plain-text record of the change the owner can copy into their report. */
+function changeRecord(p: Proposal, r: ApproveResult, d: Deploy | null): string {
+  const diff = p.diff.map((l) => `${l.op === "add" ? "+" : l.op === "del" ? "-" : " "} ${l.text}`).join("\n");
+  return [
+    `File: ${p.path}`,
+    `Source: ${p.source}${p.agentId ? ` (${p.agentId})` : ""}`,
+    `Diff hash: ${p.diffHash}`,
+    `Commit: ${r.commitSha}`,
+    r.commitUrl ? `Commit link: ${r.commitUrl}` : "",
+    `Production check: ${d ? d.state : "pending"}${d?.servedCommit ? ` (serving ${d.servedCommit})` : ""}`,
+    "",
+    diff,
+  ].filter((x, i) => x !== "" || i > 5).join("\n");
+}
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -62,7 +84,9 @@ export function AgentsConsole() {
   const [instruction, setInstruction] = useState("");
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [idemKey, setIdemKey] = useState<string>("");
-  const [result, setResult] = useState<{ status: string; commitSha?: string } | null>(null);
+  const [result, setResult] = useState<ApproveResult | null>(null);
+  const [pollEnded, setPollEnded] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [deploy, setDeploy] = useState<Deploy | null>(null);
   const pollRef = useRef<number | null>(null);
 
@@ -130,18 +154,22 @@ export function AgentsConsole() {
 
   const pollDeploy = (sha: string) => {
     let tries = 0;
+    setPollEnded(false);
+    const stop = () => {
+      if (pollRef.current !== null) window.clearInterval(pollRef.current);
+      pollRef.current = null;
+      setPollEnded(true);
+    };
     const tick = async () => {
       tries++;
       try {
         const d = await api<Deploy>(`deploy-status?commit=${sha}`);
         setDeploy(d);
-        if (d.state === "live" || d.state === "deploy_failed" || d.state === "unknown" || tries > 60) {
-          if (pollRef.current !== null) window.clearInterval(pollRef.current);
-          pollRef.current = null;
-        }
+        if (d.state === "live") stop();
       } catch {
-        /* keep polling until the cap */
+        setDeploy({ state: "unverified" });
       }
+      if (tries >= POLL_LIMIT) stop();
     };
     void tick();
     pollRef.current = window.setInterval(() => void tick(), 5000);
@@ -150,7 +178,7 @@ export function AgentsConsole() {
   const approve = () => {
     if (!proposal || !window.confirm(copy.confirm)) return;
     void run(async () => {
-      const r = await api<{ status: string; commitSha: string }>("approve", {
+      const r = await api<ApproveResult>("approve", {
         method: "POST",
         body: { proposalId: proposal.id, diffHash: proposal.diffHash },
         headers: { "idempotency-key": idemKey },
@@ -222,7 +250,7 @@ export function AgentsConsole() {
               </Button>
             </div>
             <Field label={copy.instructionLabel} hint={copy.instructionHint}>
-              <textarea rows={3} value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={2000} />
+              <textarea rows={3} value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={list.limits.instructionMaxChars} />
             </Field>
             <div className="cluster">
               <Button onClick={proposeAgent} disabled={busy || !agent?.canDraft || instruction.trim().length === 0}>
@@ -231,8 +259,13 @@ export function AgentsConsole() {
               {agent?.canDraft ? null : <StatusBadge label="Needs account" />}
             </div>
             <p className="muted">
-              Limits: {list.limits.proposalsPerHour} proposals and {list.limits.approvalsPerHour} approvals per hour; agent drafts stop at
-              USD {list.limits.dailySpendCapUsd.toFixed(2)} per day.
+              Drafting runs only when you press the button, through the Netlify AI Gateway on this site (included Netlify AI credits, no
+              personal Anthropic key). Each agent uses the newest gateway model of its own family ({agent ? `${agent.name}: ${agent.model}` : "opus, sonnet or haiku"}).
+              Class limit: {list.limits.draftsPerDay} agent drafts per day in total, counted before the call, up to{" "}
+              {list.limits.draftMaxOutputTokens} output tokens each and an instruction of at most {list.limits.instructionMaxChars} characters;
+              drafts also stop at an estimated USD {list.limits.dailySpendCapUsd.toFixed(2)} per day. Manual proposals, rejection and
+              approval are never blocked by the draft limit. Also: {list.limits.proposalsPerHour} proposals and{" "}
+              {list.limits.approvalsPerHour} approvals per hour.
             </p>
           </Card>
         </>
@@ -269,21 +302,50 @@ export function AgentsConsole() {
         </Card>
       ) : null}
 
-      {result ? (
+      {result && proposal ? (
         <Card title="Commit and deploy">
           <p aria-live="polite">
-            Committed to main as <code>{result.commitSha?.slice(0, 7)}</code>.
+            Committed to main: <code>{result.commitSha}</code>
+            {result.commitUrl ? (
+              <>
+                {" · "}
+                <a href={result.commitUrl} target="_blank" rel="noopener noreferrer">
+                  view the commit on GitHub (opens in a new tab)
+                </a>
+              </>
+            ) : null}
           </p>
-          <p aria-live="polite">
-            {deploy ? DEPLOY_TEXT[deploy.state] ?? deploy.state : DEPLOY_TEXT.pending}
-            {deploy?.url ? (
+          <p aria-live="polite" data-testid="deploy-state">
+            {DEPLOY_TEXT[deploy?.state ?? "pending"]}
+            {deploy?.servedCommit && deploy.state !== "live" ? (
+              <>
+                {" "}
+                (production currently serves <code>{deploy.servedCommit.slice(0, 12)}</code>)
+              </>
+            ) : null}
+            {pollEnded && deploy?.state !== "live" ? " Checking stopped after 5 minutes; reload to check again." : null}
+            {deploy?.state === "live" && deploy.url ? (
               <>
                 {" · "}
                 <a href={deploy.url}>open production</a>
               </>
             ) : null}
           </p>
-          {deploy?.label ? <StatusBadge label={deploy.label} /> : null}
+          {deploy?.state === "live" ? <StatusBadge label="Live" /> : null}
+          <Field label="Change record (copy this into your report)">
+            <textarea readOnly rows={8} value={changeRecord(proposal, result, deploy)} data-testid="change-record" />
+          </Field>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void navigator.clipboard
+                ?.writeText(changeRecord(proposal, result, deploy))
+                .then(() => setCopied(true))
+                .catch(() => setCopied(false));
+            }}
+          >
+            {copied ? "Copied" : "Copy the change record"}
+          </Button>
         </Card>
       ) : null}
     </div>

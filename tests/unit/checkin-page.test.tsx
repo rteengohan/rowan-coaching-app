@@ -25,8 +25,10 @@ describe("CheckIn page", () => {
   it("renders exactly the questions in the JSON file, in order", async () => {
     render(<CheckIn store={store} />);
     const items = await screen.findAllByTestId("checkin-question");
-    expect(items).toHaveLength(3);
-    expect(questionsFile.questions).toHaveLength(3);
+    // Data-driven: the page shows every question in the file. Step 15 may add a fourth through
+    // the Agents console, so never assume a fixed count beyond the original three.
+    expect(items).toHaveLength(questionsFile.questions.length);
+    expect(questionsFile.questions.length).toBeGreaterThanOrEqual(3);
     questionsFile.questions.forEach((q, i) => {
       expect(items[i]?.textContent).toContain(q.prompt);
     });
@@ -58,7 +60,7 @@ describe("CheckIn page", () => {
     await fillAndWait(["Finished three workouts", "", "A 10-minute walk on Tuesday"]);
     fireEvent.click(screen.getByTestId("checkin-submit"));
     const saved = await screen.findAllByTestId("checkin-saved-answer");
-    expect(saved).toHaveLength(3);
+    expect(saved).toHaveLength(questionsFile.questions.length);
     expect(saved[0]?.textContent).toContain("Finished three workouts");
     expect(saved[2]?.textContent).toContain("A 10-minute walk on Tuesday");
     expect(screen.queryByTestId("checkin-submit")).toBeNull();

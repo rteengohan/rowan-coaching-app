@@ -89,8 +89,8 @@ function shared() {
   const instance = (): ConsoleDeps => ({
     verifyUser: async () => ADMIN,
     github,
-    anthropic: { complete: vi.fn() },
-    netlify: { latestDeploy: vi.fn() },
+    anthropic: { available: () => true, resolveModel: async (a: string) => `fake-${a}-model`, complete: vi.fn() },
+    netlify: { checkProduction: vi.fn() },
     state: makeSupabaseConsoleState({ fetch: db.fetchImpl, url: "https://demo.example.com", publishableKey: "sb_publishable_FAKE", accessToken: "user-token" }),
     repo: { readText: async () => null, listDir: async () => [] },
     env: {},
@@ -171,7 +171,7 @@ describe("fail closed until configured", () => {
   it("propose with no durable store commits and stores nothing", async () => {
     const github = { canWrite: () => true, getFile: vi.fn(async () => ({ sha: BASE_SHA, content: CURRENT })), putFile: vi.fn() };
     const deps: ConsoleDeps = {
-      verifyUser: async () => ADMIN, github, anthropic: { complete: vi.fn() }, netlify: { latestDeploy: vi.fn() },
+      verifyUser: async () => ADMIN, github, anthropic: { available: () => true, resolveModel: async (a: string) => `fake-${a}-model`, complete: vi.fn() }, netlify: { checkProduction: vi.fn() },
       state: failClosedState(), repo: { readText: async () => null, listDir: async () => [] }, env: {}, now: () => Date.now(),
     };
     await expect(handlePropose(post("propose", { source: "manual", content: NEXT }), deps)).rejects.toBeInstanceOf(StateUnavailableError);

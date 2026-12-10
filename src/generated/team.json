@@ -412,6 +412,11 @@
           "task": "Fixed Vera's B1: durable shared console state in Supabase under the super admin's own token (atomic proposal insert, compare-and-set status, idempotency primary key, append-only events, spend and audit, immutable proposal content trigger), fail closed (503 Needs account) until configured; N4 GitHub network-failure recovery; N5 spend-cap comparison; provider timeouts",
           "files": "`netlify/functions/_shared/console-state-supabase.mts`, `console-core.mts`, `console-adapters.mts`, `agents-*.mts`, `supabase/migrations/20261210000400_agent_console_state.sql`, `supabase/tests/05-agent-console-state.test.sql`, `tests/unit/console-durable-state.test.ts`",
           "verified": "8/8 cross-instance tests; DB 113/0 incl. 22 new RLS checks"
+        },
+        {
+          "task": "Owner-only Claude drafting through the Netlify AI Gateway only (trusted Netlify HTTPS base, gateway key, no redirects, no personal-key fallback, models resolved per agent family at run time, forced structured output, bounded input and output); durable class limit of 2 drafts per day taken before the call; approval never blocked by draft limits; public production check of `/version.json` (exact SHA in the production context, else pending or unverified); GitHub commit-path check and commit link; copyable change record; verified role labels on `/app`; tests safe for an additive fourth question",
+          "files": "`netlify/functions/_shared/console-*.mts`, `src/pages/AgentsConsole.tsx`, `src/pages/app/AppHome.tsx`, `tests/unit/console-gateway.test.ts`, `tests/unit/app-home.test.tsx`, check-in tests",
+          "verified": "see `tests/RESULTS.md` (Steps 13–15 prep)"
         }
       ]
     },

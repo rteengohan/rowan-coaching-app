@@ -27,3 +27,12 @@ None found.
 - Secret scan: clean (323 files). No-privileged-keys scan: PASS (314 files). `dist/` contains no secret variable names.
 - Resources links: 200 for the repo, the step-guide artifact, Apple HIG, and the Claude Messages and subagents docs; the other 11 were blocked by this container's network (not verified, not known broken).
 - Not done here: real iPhone/Android, WebKit, live Supabase/GitHub/Stripe/Netlify, live Open Food Facts.
+
+## Steps 13–15 prep release (branch only, not on main), 2026-12-10
+- `npm run typecheck`: exit 0
+- `npm test`: `Test Files  22 passed (22)` / `Tests  378 passed (378)` (new: `console-gateway.test.ts` 23, `app-home.test.tsx` 2, plus draft-limit, spend and deploy cases in `console-core.test.ts`)
+- Additive fourth-question check: with a temporary fourth question appended to `content/checkin-questions.json`, `npx vitest run` gave `Tests 376 passed (376)`; the file was restored (original three questions unchanged).
+- `E2E_PORT=8934 npx playwright test --trace off`: `106 passed (40.4s)`
+- `bash supabase/tests/run-local-mock.sh`: `113 passed, 0 failed (NOT a real Supabase database)`
+- Secret scan clean (325 files); no-privileged-keys PASS (316 files); `dist/` contains no gateway, GitHub or Stripe variable names.
+- All AI Gateway, GitHub and production-stamp behaviour is tested with fake fetch only. No live call was made.

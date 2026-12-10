@@ -30,6 +30,8 @@ const CURRENT = JSON.stringify({ version: 1, questions: [{ id: "win", prompt: "W
 const NEXT = JSON.stringify({ version: 1, questions: [{ id: "win", prompt: "What went well this week?", maxLength: 280 }] });
 
 class State implements ConsoleState {
+  draftSlots = new Map<string, number>();
+  async claimDraftSlot(day: string, _u: string, max: number) { const n = this.draftSlots.get(day) ?? 0; if (n >= max) return false; this.draftSlots.set(day, n + 1); return true; }
   proposals = new Map<string, Proposal>();
   idem = new Map<string, IdemRecord>();
   events: Array<{ kind: string; userId: string; at: number }> = [];
@@ -76,8 +78,8 @@ function makeGitHub(opts: { enforceSha?: boolean; throwOnPut?: boolean } = {}) {
 function deps(over: { user?: typeof ADMIN | null; github?: ReturnType<typeof makeGitHub>; verify?: () => Promise<never> } = {}) {
   const state = new State();
   const github = over.github ?? makeGitHub();
-  const anthropic = { complete: vi.fn(async () => ({ ok: false as const, reason: "error" as const })) };
-  const netlify = { latestDeploy: vi.fn(async () => ({ state: "live" as const })) };
+  const anthropic = { available: () => true, resolveModel: async (a: string) => `fake-${a}-model`, complete: vi.fn(async () => ({ ok: false as const, reason: "error" as const })) };
+  const netlify = { checkProduction: vi.fn(async () => ({ state: "live" as const, url: "https://demo.example.com" })) };
   const repo = { readText: vi.fn(async () => null), listDir: vi.fn(async () => []) };
   let t = Date.parse("2026-12-10T12:00:00Z");
   const d: ConsoleDeps = {
@@ -122,7 +124,7 @@ describe("console: authentication happens before any work", () => {
         expect(x.github.getFile).not.toHaveBeenCalled();
         expect(x.github.putFile).not.toHaveBeenCalled();
         expect(x.anthropic.complete).not.toHaveBeenCalled();
-        expect(x.netlify.latestDeploy).not.toHaveBeenCalled();
+        expect(x.netlify.checkProduction).not.toHaveBeenCalled();
         expect(x.repo.listDir).not.toHaveBeenCalled();
       });
     }

@@ -7,6 +7,7 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
+import { PRODUCTION_ORIGIN } from "./console-core.mts";
 import type {
   AnthropicPort,
   AnthropicResult,
@@ -63,63 +64,139 @@ export function makeGitHub(env: Env, f: typeof fetch = timed(10_000)): GitHubPor
       });
       if (r.status === 409 || r.status === 422) return { ok: false, reason: "conflict", status: r.status };
       if (!r.ok) return { ok: false, reason: "error", status: r.status };
-      const j = (await r.json()) as { commit?: { sha?: string } };
-      return j.commit?.sha ? { ok: true, commitSha: j.commit.sha } : { ok: false, reason: "error", status: r.status };
+      const j = (await r.json()) as { commit?: { sha?: string }; content?: { path?: string } };
+      // Verify GitHub wrote exactly the allowlisted path (it echoes the path it changed).
+      if (j.content?.path !== p) return { ok: false, reason: "error", status: r.status };
+      return j.commit?.sha && /^[0-9a-f]{40}$/.test(j.commit.sha) ? { ok: true, commitSha: j.commit.sha } : { ok: false, reason: "error", status: r.status };
     },
   };
 }
 
-/* ------------------------------------------------------------------ Anthropic Messages API */
+/* ------------------------------------------------------------------ Claude via the Netlify AI Gateway */
+
+/**
+ * Trusted gateway base URL, or null. Only an HTTPS Netlify-hosted origin is accepted: no
+ * credentials, no custom port, and never the public Anthropic API (so a personal Anthropic key
+ * can never be billed by mistake). Netlify Functions receive ANTHROPIC_BASE_URL from the AI
+ * Gateway automatically; nothing is set by hand.
+ */
+export function gatewayBase(env: Env): string | null {
+  const raw = env.ANTHROPIC_BASE_URL ?? "";
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port || u.search || u.hash) return null;
+  const host = u.hostname.toLowerCase();
+  const netlifyHost = host === "netlify.app" || host.endsWith(".netlify.app") || host === "netlify.com" || host.endsWith(".netlify.com");
+  if (!netlifyHost) return null;
+  return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+}
+
+/** The gateway credential: the gateway-issued key first, then the gateway-injected Anthropic key. */
+export function gatewayKey(env: Env): string | null {
+  const k = env.NETLIFY_AI_GATEWAY_KEY || env.ANTHROPIC_API_KEY || "";
+  return k.length >= 8 ? k : null;
+}
+
+const MODEL_FAMILIES = new Set(["opus", "sonnet", "haiku"]);
 
 export function makeAnthropic(env: Env, f: typeof fetch = timed(50_000)): AnthropicPort {
+  const base = gatewayBase(env);
+  const key = gatewayKey(env);
+  const headers = (): Record<string, string> => ({
+    "content-type": "application/json",
+    "x-api-key": key ?? "",
+    "anthropic-version": "2023-06-01",
+  });
+  let models: Promise<Array<{ id: string; created_at?: string }>> | null = null;
   return {
+    available: () => base !== null && key !== null,
+
+    async resolveModel(alias) {
+      if (!base || !key || !MODEL_FAMILIES.has(alias)) return null;
+      // Optional explicit override; otherwise the newest model of the agent's family that the
+      // gateway lists (listing models is free). No model id is hard-coded in the repository.
+      const override = env[`ANTHROPIC_MODEL_${alias.toUpperCase()}`];
+      if (override && /^[a-z0-9.-]{3,80}$/.test(override) && override.includes(alias)) return override;
+      models ??= (async () => {
+        const r = await f(`${base}/v1/models?limit=100`, { headers: headers(), redirect: "error" });
+        if (!r.ok) return [];
+        const j = (await r.json()) as { data?: Array<{ id?: unknown; created_at?: unknown }> };
+        return (j.data ?? [])
+          .filter((m): m is { id: string; created_at?: string } => typeof m.id === "string" && /^[a-z0-9.-]{3,80}$/.test(m.id))
+          .map((m) => ({ id: m.id, ...(typeof m.created_at === "string" ? { created_at: m.created_at } : {}) }));
+      })().catch(() => []);
+      const list = (await models).filter((m) => m.id.split("-").includes(alias));
+      if (list.length === 0) {
+        models = null; // retry the listing on the next draft
+        return null;
+      }
+      list.sort((x, y) => (y.created_at ?? "").localeCompare(x.created_at ?? "") || y.id.localeCompare(x.id));
+      return list[0]!.id;
+    },
+
     async complete({ model, system, user, schema, maxTokens }): Promise<AnthropicResult> {
-      const key = env.ANTHROPIC_API_KEY;
-      if (!key) return { ok: false, reason: "error" };
-      // No sampling parameters; structured output via output_config.format (knowledge/agent-console-engineer/docs).
-      const r = await f("https://api.anthropic.com/v1/messages", {
+      if (!base || !key) return { ok: false, reason: "error" };
+      // Structured output by forcing one tool call whose input schema is the file schema.
+      const r = await f(`${base}/v1/messages`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": env.ANTHROPIC_VERSION || "2026-10-21" },
+        redirect: "error",
+        headers: headers(),
         body: JSON.stringify({
           model,
           max_tokens: maxTokens,
           system,
           messages: [{ role: "user", content: user }],
-          output_config: { format: { type: "json_schema", schema } },
+          tools: [{ name: "write_file", description: "Write the complete new check-in questions file.", input_schema: schema }],
+          tool_choice: { type: "tool", name: "write_file" },
         }),
       });
       if (!r.ok) return { ok: false, reason: "error" };
       const j = (await r.json()) as {
         stop_reason?: string;
-        content?: Array<{ type: string; text?: string }>;
+        content?: Array<{ type: string; name?: string; input?: unknown }>;
         usage?: { input_tokens?: number; output_tokens?: number };
       };
       const inputTokens = j.usage?.input_tokens ?? 0;
       const outputTokens = j.usage?.output_tokens ?? 0;
       if (j.stop_reason === "refusal") return { ok: false, reason: "refusal", inputTokens, outputTokens };
       if (j.stop_reason === "max_tokens") return { ok: false, reason: "max_tokens", inputTokens, outputTokens };
-      const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
-      return text ? { ok: true, text, inputTokens, outputTokens } : { ok: false, reason: "error", inputTokens, outputTokens };
+      const call = (j.content ?? []).find((c) => c.type === "tool_use" && c.name === "write_file");
+      return call && call.input && typeof call.input === "object"
+        ? { ok: true, text: JSON.stringify(call.input), inputTokens, outputTokens }
+        : { ok: false, reason: "error", inputTokens, outputTokens };
     },
   };
 }
 
-/* ------------------------------------------------------------------ Netlify deploys API */
+/* ------------------------------------------------------------------ production deploy check (public, no token) */
 
-export function makeNetlify(env: Env, f: typeof fetch = timed(10_000)): NetlifyPort {
+/**
+ * Reads the public build stamp of the one production site, bypassing caches. "live" only for
+ * an exact full-SHA match built in the production context; anything else is pending or
+ * unverified. Fixed origin, no redirects, short timeout, no credentials.
+ */
+export function makeNetlify(_env: Env, f: typeof fetch = timed(8_000)): NetlifyPort {
   return {
-    async latestDeploy(commitSha): Promise<DeployInfo> {
-      const site = env.NETLIFY_SITE_ID ?? "";
-      const r = await f(`https://api.netlify.com/api/v1/sites/${encodeURIComponent(site)}/deploys?per_page=20`, {
-        headers: { authorization: `Bearer ${env.NETLIFY_AUTH_TOKEN ?? ""}` },
-      });
-      if (!r.ok) throw new Error(`netlify ${r.status}`);
-      const list = (await r.json()) as Array<{ id?: string; commit_ref?: string; context?: string; state?: string; ssl_url?: string; deploy_ssl_url?: string }>;
-      const d = list.find((x) => x.commit_ref === commitSha && x.context === "production");
-      if (!d) return { state: "pending" };
-      const state: DeployInfo["state"] = d.state === "ready" ? "live" : d.state === "error" ? "deploy_failed" : "building";
-      const url = d.ssl_url ?? d.deploy_ssl_url;
-      return { state, ...(url ? { url } : {}), ...(d.id ? { deployId: d.id } : {}) };
+    async checkProduction(commitSha): Promise<DeployInfo> {
+      const url = PRODUCTION_ORIGIN;
+      try {
+        const r = await f(`${url}/version.json?cb=${Date.now()}`, {
+          redirect: "error",
+          cache: "no-store",
+          headers: { "cache-control": "no-cache", pragma: "no-cache", accept: "application/json" },
+        });
+        if (!r.ok) return { state: "unverified", url };
+        const j = (await r.json()) as { commit?: unknown; context?: unknown };
+        const served = typeof j.commit === "string" && /^[0-9a-f]{40}$/.test(j.commit) ? j.commit : undefined;
+        if (served === commitSha && j.context === "production") return { state: "live", url, servedCommit: served };
+        return { state: "pending", url, ...(served ? { servedCommit: served } : {}) };
+      } catch {
+        return { state: "unverified", url };
+      }
     },
   };
 }
@@ -217,6 +294,13 @@ export class MemoryState implements ConsoleState {
   }
   async getSpend(day: string) {
     return this.spend.get(day) ?? 0;
+  }
+  drafts = new Map<string, number>();
+  async claimDraftSlot(day: string, _userId: string, max: number) {
+    const n = this.drafts.get(day) ?? 0;
+    if (n >= max) return false;
+    this.drafts.set(day, n + 1);
+    return true;
   }
   async appendAudit(e: AuditEntry) {
     this.audit.push(e);
