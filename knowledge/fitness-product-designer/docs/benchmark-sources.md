@@ -1,8 +1,8 @@
-# Benchmark sources (supplied by Rowan, 2026-12-10)
+# Benchmark sources (supplied, 2026-12-10)
 
-These observations were supplied by Rowan with the links below. They were **not browsed by the agents** in this session (the container blocks most external sites). Re-check a page before quoting it, and never copy wording or assets.
+These observations and links were supplied by the project assistant from official public help and product pages. They were **not browsed by the agents** in this session (the container blocks most external sites). The "Lesson for us" column states intended decisions; what is actually implemented is recorded in `docs/design-benchmark.md`. Re-check a page before quoting it, and never copy wording or assets.
 
-| Product | Link | Observation as supplied | Lesson for us |
+| Product | Link | Observation (supplied) | Lesson for us (intended decision) |
 |---|---|---|---|
 | TrueCoach | https://help.truecoach.co/en/articles/2580531-client-uploading-a-video-to-a-workout | Clients attach video to an exercise result | The form clip belongs to the exercise it shows |
 | Everfit | https://help.everfit.io/en/articles/5635436-walkthrough-today-screen | Today's work gets priority | Today opens on the workout, not on status |
