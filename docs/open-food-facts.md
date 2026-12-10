@@ -57,12 +57,11 @@ grams_eaten = servings × serving_quantity     (if the client picks servings and
 
 kcal = energy-kcal_100g × grams_eaten / 100
        else energy-kcal_serving × servings     (only when that's all we have)
-       else energy-kj_100g / 4.184 × grams_eaten / 100
-       else UNKNOWN
+       else UNKNOWN                            (Step 11, D28: a kJ÷4.184 estimate is NOT adopted; owner decision Q19)
 ```
 
 - **Missing never becomes zero.** A missing nutrient stays `null` and shows as "unknown". Daily totals show "≥ X kcal + N items unknown" rather than a false total.
-- Liquids: OFF labels many drinks per 100 ml. We treat 1 ml ≈ 1 g only when the client confirms it, and otherwise ask for grams.
+- Liquids: OFF labels many drinks per 100 ml. **No ml→g conversion** without supported product-specific mass, density or a portion conversion (Step 11, D28). Otherwise ask for grams, or use per-serving values.
 - Round only for display (kcal to the nearest 1, macros to 0.1 g). Store unrounded values.
 - Store a **snapshot** of the nutrients used with each log entry, so later OFF edits don't rewrite history.
 - Manual, family and cultural meals use the same entry shape with `source: "manual"` and any subset of nutrients known.

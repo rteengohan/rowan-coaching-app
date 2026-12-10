@@ -25,6 +25,21 @@ The grader opens the public Netlify URL on a phone or laptop. **No sign-in, paym
 - axe shows no serious or critical violations on the main screens, and all touch targets are ≥ 44 px.
 - No real people, client content or secrets anywhere in the repo, the site, screenshots or logs.
 
+## A2. Step 11 login and access acceptance tests
+
+*Local-mock tests exist now (`bash supabase/tests/run-local-mock.sh`, LOCAL MOCK, not real Supabase). The same checks must pass on the real project once Rowan creates it (**Needs account**).*
+
+1. **Default role.** Given a new email or Google sign-up, then a `profiles` row exists with `role = client` and `is_super_admin = false`, whatever the sign-up metadata says.
+2. **No self-promotion.** Given a signed-in user, when they try to change their own `role` or `is_super_admin` (directly, after setting the owner flag, or by inserting a profile), then it's refused.
+3. **Unshared drafts stay private.** Given client A's draft item and its media, then nobody but A can read them: not the assigned coach, an unrelated coach, group member B, the super-admin flag alone, or an anonymous visitor.
+4. **Shared to the assigned coach only.** Given A shares the item, then A's assigned coach can read the item and its media, and B, an unrelated coach and the super-admin flag alone still can't. Un-sharing or unassigning removes the coach's access.
+5. **Storage ownership.** Uploads go only to `{own uid}/{item uuid}/…`. No user can write into or delete from another user's folder.
+6. **Promotion script.** The script refuses placeholders, an unverified identity, an id/email mismatch, and a second super admin, and promotes exactly one verified user. Its verification part is read-only.
+7. **Agents requests.** Every Agents/chat/Approve request without a valid user token gets 401. With a valid token but without `is_super_admin`, it gets 403. A configured secret or service-role key makes the function refuse to start.
+8. **No privileged key anywhere.** `node knowledge/supabase-auth-engineer/examples/no-privileged-keys-scan.mjs` passes.
+9. **Console scope.** Only exact allowlisted public content files can be approved. Broad paths (`src/`, `docs/`, `tests/`, `public/`, migrations, workflows, `netlify.toml`, `.env`) are refused (`approval-guard.mjs`, 40/40).
+10. **Not yet tested** (Needs account or device): real Supabase Auth and Storage, Google OAuth, confirmation and recovery emails, installed-app sign-in on iPhone and Android.
+
 ## B. Successful later private pilot (only after the owner decides)
 
 **Entry gates (owner-approved):** Supabase Auth live with the coach role restricted to Rowan. RLS and storage policy tests green, including group isolation. A privacy notice and data-deletion path exist. Real iPhone and Android device tests passed (install, capture, upload resume, video, push or email). Backups confirmed.

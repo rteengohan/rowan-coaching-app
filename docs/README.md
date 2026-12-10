@@ -10,6 +10,10 @@
 - [agent-brains.md](agent-brains.md): each agent's first name, model and rationale, voice, working style and knowledge folder
 - [decisions.md](decisions.md): design decisions (ADR log)
 - [open-questions.md](open-questions.md): outstanding questions for the owner
+- [step-10-interviews.md](step-10-interviews.md): preserved Step 10 agent interview replies, with Step 11 supersession notes
+- [login-plan.md](login-plan.md): Step 11 sign-in, roles, access and the Agents-console check
+- [private-storage-plan.md](private-storage-plan.md): private media bucket, ownership and signed-URL rules
+- [supabase-setup-checklist.md](supabase-setup-checklist.md): owner-only Supabase, Google and Netlify setup actions
 
 ## Research notes by topic
 | Topic | Note |
@@ -31,7 +35,10 @@
 | Area | Status |
 |---|---|
 | Research and roster (Steps 1–6) | ✅ Done |
-| Subagents, skills, knowledge folders (Steps 7–9) | ✅ Done: `.claude/agents/` (15), `.claude/skills/` (20), `knowledge/` (15) |
-| Application code | ⏳ Not started. Next is Step 10 (agent interviews). |
+| Subagents, skills, knowledge folders (Steps 7–9) | ✅ Done. Now `.claude/agents/` (16), `.claude/skills/` (21), `knowledge/` (16) after Step 11 |
+| Agent interviews (Step 10) | ✅ Preserved in `step-10-interviews.md` |
+| Login planning and setup files (Step 11) | ✅ Plan, migrations, manual promotion SQL, checklist. Tested on a **local mock** only. Waiting for Rowan's review. |
+| Application code | ⏳ Not started |
 | Netlify project for this repo | ⏳ Not created yet |
+| Supabase project, Google OAuth | ⏳ Owner actions in `supabase-setup-checklist.md` (Needs account) |
 | Real accounts and live payments | 🔒 Owner decision |

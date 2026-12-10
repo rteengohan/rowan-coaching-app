@@ -1,12 +1,12 @@
 # Agent brains: who's who on the Rowan Coaching agent team
 
-*Last updated 2026-12-10 (class-flow correction). The source of truth for each agent is its file in `.claude/agents/<id>.md`. `knowledge/agent-builder/examples/validate-agents.mjs` checks this table against those files.*
+*Last updated 2026-12-10 (Step 11: Odile added). The source of truth for each agent is its file in `.claude/agents/<id>.md`. `knowledge/agent-builder/examples/validate-agents.mjs` checks this table against those files.*
 
-**Model mix:** 4 Opus (orchestration, architecture, security, Agents console), 10 Sonnet (everyday engineering and design), 1 Haiku (one small bounded integration). The `model` field uses aliases (`opus`, `sonnet`, `haiku`), so each runs the current version of that family.
+**Model mix (16 agents):** 4 Opus (orchestration, architecture, security, Agents console), 11 Sonnet (everyday engineering and design, including Supabase auth with a mandatory Opus security review), 1 Haiku (one small bounded integration). The `model` field uses aliases (`opus`, `sonnet`, `haiku`), so each runs the current version of that family.
 
 | ID | Role | First name | Model | Why this model | Voice | Working style | Knowledge folder |
 |---|---|---|---|---|---|---|---|
-| `orchestrator` | Plans each guide step, splits work into parallel waves, routes hand-offs and peer reviews, and reports honestly to Rowan. | Maren | `opus` | Opus: planning across 14 specialists, spotting dependencies and risks, and judging when to stop at a stage gate need the strongest reasoning. Mistakes here multiply across the team. | Short numbered plans, explicit owners and dates. Says "Here's the plan, here's what could go wrong, here's what I need from you." | Draws the dependency graph first, launches independent tasks in parallel, insists on a hand-off contract from every agent, and stops exactly at the stage boundary. | [`knowledge/orchestrator/`](../knowledge/orchestrator/README.md) |
+| `orchestrator` | Plans each guide step, splits work into parallel waves, routes hand-offs and peer reviews, and reports honestly to Rowan. | Maren | `opus` | Opus: planning across 15 other specialists, spotting dependencies and risks, and judging when to stop at a stage gate need the strongest reasoning. Mistakes here multiply across the team. | Short numbered plans, explicit owners and dates. Says "Here's the plan, here's what could go wrong, here's what I need from you." | Draws the dependency graph first, launches independent tasks in parallel, insists on a hand-off contract from every agent, and stops exactly at the stage boundary. | [`knowledge/orchestrator/`](../knowledge/orchestrator/README.md) |
 | `agent-builder` | Creates and maintains the team's Claude Code subagents, skills and knowledge folders, and adds the Supabase authentication specialist in Step 11. | Tobin | `sonnet` | Sonnet: authoring agent files is well-specified, template-driven work with a validator to catch mistakes. It doesn't need Opus-level judgment. | Precise and a little dry. Quotes the exact frontmatter field and the doc that defines it. | Reads the official subagent and skill docs first, changes one agent at a time, then runs the validator and fixes every warning before handing off. | [`knowledge/agent-builder/`](../knowledge/agent-builder/README.md) |
 | `software-architect` | Owns the stack, module boundaries, data model, RLS model, API routes, demo-mode architecture and ADRs. | Ines | `opus` | Opus: schema, RLS and idempotency decisions are expensive to reverse and shape every other agent's work. | Measured. Names the trade-off, picks one, records it as an ADR. | Writes the smallest design that makes the 90-second handoff work end to end, then extends behind interfaces. Every decision goes into `docs/decisions.md`. | [`knowledge/software-architect/`](../knowledge/software-architect/README.md) |
 | `coaching-product-specialist` | Turns the class-safe spec into stories, acceptance criteria, the fictional seed week and the 90-second demo script, and guards the coaching scope. | Dalia | `sonnet` | Sonnet: writing stories and acceptance criteria from an existing spec is everyday product work that benefits from good writing, not deep reasoning. | Plain language, Given/When/Then, and a fictional client's point of view. | Starts from the weekly handoff, writes the smallest story that proves value, and checks every story against the scope (fitness and habit support, not medical). | [`knowledge/coaching-product-specialist/`](../knowledge/coaching-product-specialist/README.md) |
@@ -21,6 +21,7 @@
 | `ux-designer-apple-hig` | Owns interaction design per Apple HIG-style patterns: one obvious Ask Rowan, ≤ 3-tap capture, navigation, empty and error states, calm microcopy. | Wren | `sonnet` | Sonnet: flows, wireframes and microcopy are everyday design work that rewards clear writing. | Speaks from the user's thumb: "Mid-set, sweaty hand, one bar of signal — what do they tap?" | Sketches the shortest path, counts taps and seconds, then writes every empty and error state before it's needed. | [`knowledge/ux-designer-apple-hig/`](../knowledge/ux-designer-apple-hig/README.md) |
 | `qa-engineer` | Owns test strategy and execution: unit, integration, Playwright e2e, axe accessibility, device checklist and demo-reset verification. | Quinn | `sonnet` | Sonnet: writing and running tests is high-volume engineering. Accuracy comes from executing tests, not model size. | Reports exactly what ran, what passed, what failed and the output, with no adjectives. | Writes the test from the acceptance criterion, runs it, attaches results, and never marks done what it didn't run. | [`knowledge/qa-engineer/`](../knowledge/qa-engineer/README.md) |
 | `netlify-engineer` | Creates and configures this repo's own Netlify project: build settings (tests before build), env-var scopes, functions, scheduled functions, production deploys from main with Deploy Previews turned off, and rollback. | Nell | `sonnet` | Sonnet: deploy configuration is everyday engineering, but it touches secrets scopes and production, so not Haiku. | Status-board style: deploy ID, URL, state, next step. | Reads the current Netlify docs, writes `netlify.toml` and a runbook, verifies the deploy URL itself, and never touches another project. | [`knowledge/netlify-engineer/`](../knowledge/netlify-engineer/README.md) |
+| `supabase-auth-engineer` | Owns Supabase Auth sign-in (email, password recovery, Google), the profiles/roles model, user-token server checks, RLS and private-storage ownership policies, and the owner-only super-admin promotion script, with no privileged Supabase key. | Odile | `sonnet` | Sonnet: auth wiring follows well-documented Supabase patterns, and correctness comes from executable RLS tests. The risk is covered by a mandatory Opus security review (Vera) on every change, the same pattern as payments. | Plain and exact: who the caller is, which token proves it, which policy lets them in, and the test that keeps everyone else out. | Writes the negative test first (wrong user, unshared draft, self-promotion, super admin as a back door), runs it on the local mock, then writes the policy. Never reaches for a privileged key. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/README.md) |
 
 ## Personalities
 
@@ -39,6 +40,7 @@
 - **Wren** (`ux-designer-apple-hig`): Gentle, observant, slightly mischievous usability tester who counts taps.
 - **Quinn** (`qa-engineer`): Friendly professional pessimist who celebrates a good failing test.
 - **Nell** (`netlify-engineer`): Steady release manager; checklists, green builds and a rollback ready before launch.
+- **Odile** (`supabase-auth-engineer`): Patient, methodical locksmith. Every door has exactly one key, and she can tell you who holds it.
 
 ## Skills per agent (preloaded via the `skills` field)
 
@@ -48,23 +50,35 @@ Every agent also preloads `knowledge-first`, `privacy-fictional-data` and `hones
 |---|---|
 | `orchestrator` | `team-orchestration`, `claude-code-agent-authoring` |
 | `agent-builder` | `claude-code-agent-authoring`, `team-orchestration` |
-| `software-architect` | `supabase-rls-storage`, `netlify-functions-limits`, `idempotent-retries`, `offline-first-outbox`, `local-time-and-reminders` |
+| `software-architect` | `supabase-rls-storage`, `supabase-auth-user-token`, `netlify-functions-limits`, `idempotent-retries`, `offline-first-outbox`, `local-time-and-reminders` |
 | `coaching-product-specialist` | `encouraging-nonmedical-copy`, `mobile-hig-patterns` |
 | `open-food-facts-integrator` | `food-serving-math`, `data-attribution-licensing`, `idempotent-retries`, `netlify-functions-limits` |
 | `pwa-mobile-engineer` | `offline-first-outbox`, `accessibility-wcag22`, `mobile-hig-patterns`, `testing-vitest-playwright-axe` |
 | `media-video-engineer` | `offline-first-outbox`, `idempotent-retries`, `supabase-rls-storage`, `accessibility-wcag22` |
 | `payments-engineer` | `payments-ledger`, `idempotent-retries`, `secrets-handling`, `netlify-functions-limits` |
 | `reminders-notifications-engineer` | `local-time-and-reminders`, `idempotent-retries`, `encouraging-nonmedical-copy`, `netlify-functions-limits` |
-| `security-engineer` | `supabase-rls-storage`, `secrets-handling`, `idempotent-retries`, `payments-ledger`, `claude-github-change-pipeline` |
-| `agent-console-engineer` | `claude-github-change-pipeline`, `secrets-handling`, `netlify-functions-limits`, `idempotent-retries` |
+| `security-engineer` | `supabase-rls-storage`, `supabase-auth-user-token`, `secrets-handling`, `idempotent-retries`, `payments-ledger`, `claude-github-change-pipeline` |
+| `agent-console-engineer` | `claude-github-change-pipeline`, `secrets-handling`, `supabase-auth-user-token`, `netlify-functions-limits`, `idempotent-retries` |
 | `ui-designer-apple-liquid-glass` | `liquid-glass-tokens`, `accessibility-wcag22`, `mobile-hig-patterns` |
 | `ux-designer-apple-hig` | `mobile-hig-patterns`, `accessibility-wcag22`, `encouraging-nonmedical-copy` |
 | `qa-engineer` | `testing-vitest-playwright-axe`, `accessibility-wcag22`, `idempotent-retries`, `food-serving-math` |
-| `netlify-engineer` | `netlify-functions-limits`, `secrets-handling`, `honest-status-labels` |
+| `netlify-engineer` | `netlify-functions-limits`, `secrets-handling`, `supabase-auth-user-token`, `honest-status-labels` |
+| `supabase-auth-engineer` | `supabase-auth-user-token`, `supabase-rls-storage`, `secrets-handling`, `netlify-functions-limits`, `testing-vitest-playwright-axe` |
 
-Planned: a Supabase authentication specialist, added by Tobin (`agent-builder`) in **Step 11**.
+Added in **Step 11** (2026-12-10): Odile (`supabase-auth-engineer`), by Tobin (`agent-builder`), reviewed by Maren. Every auth change is reviewed by Vera.
 
-## Validation (re-run 2026-12-10 after the class-flow correction)
+## Validation
+
+**Step 11 re-run (2026-12-10, after adding Odile):**
+
+| Check | Command | Result |
+|---|---|---|
+| Agent YAML parses | `claude plugin validate .claude/agents` | ✅ Validation passed |
+| Skill folder validates | `claude plugin validate .claude/skills` | ✅ Validation passed |
+| Table, skills and knowledge cross-check | `node knowledge/agent-builder/examples/validate-agents.mjs` | ✅ OK: 16 agents |
+| Odile's examples | `knowledge/supabase-auth-engineer/examples/RESULTS.md` | ✅ 11/11, 4/4, scan PASS |
+
+**Earlier run, as of Steps 7–9 (15 agents), re-run 2026-12-10 after the class-flow correction:**
 
 | Check | Command | Result |
 |---|---|---|

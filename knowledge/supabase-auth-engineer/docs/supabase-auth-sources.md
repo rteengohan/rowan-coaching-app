@@ -1,0 +1,24 @@
+# Supabase sources for the Step 11 login design
+
+**Retrieved 2026-12-10 (06:37 UTC).** `supabase.com` didn't resolve from this session (WebFetch: `getaddrinfo ENOTFOUND supabase.com`, outside the session's allowed domains), and the GitHub API for `supabase/supabase` was not enabled. So the **official docs source files** were read from the Supabase docs repository at `https://raw.githubusercontent.com/supabase/supabase/master/apps/docs/content/<path>.mdx`. They're the same text that's published at `https://supabase.com/docs/<path>`, but the rendered site itself was **not** checked. Re-check on supabase.com when the domain is allowed (also older than 30 days after 2027-01-09).
+
+| Fact we rely on | Source (docs path) | Quote or summary |
+|---|---|---|
+| Publishable key is for anything shipped. Secret key for servers only. | `guides/getting-started/api-keys` | "Publishable key: Anyone can read it, so it only reaches what Row Level Security allows". Secret keys: "It bypasses Row Level Security". The legacy `anon` and `service_role` keys are the older versions of these. |
+| Publishable key + user JWT → `authenticated` role | `guides/getting-started/api-keys` | "your application authenticates with the publishable key while your user authenticates separately through Supabase Auth with their own JWT". Publishable key with a user token: Postgres role `authenticated`. |
+| Secret keys bypass RLS; storage too | `guides/database/postgres/row-level-security`, `guides/storage/security/access-control` | "A secret key authorizes access … through the built-in `service_role` Postgres role, which has the `bypassrls` attribute". "Requests made with a secret key skip every policy". **This is why the project has none.** |
+| Profiles table + trigger pattern | `guides/auth/managing-user-data` | `public.profiles (id uuid references auth.users on delete cascade)`. Trigger function `security definer set search_path = ''`. "If the trigger fails, it could block signups". There's no insert policy, so client inserts fail. |
+| `app_metadata` needs a secret key to write | `guides/auth/managing-user-data` | "Set it from a trusted server with your project's secret key". So roles live in `public.profiles` instead. |
+| `user_metadata` is user-editable | `guides/auth/users` | "Do not use it in security sensitive context … editable by the user". The new-user trigger never reads a role from it. |
+| `email_confirmed_at` null = unconfirmed | `guides/auth/users` | "If null, it means that the user's email is not confirmed." |
+| Confirm email must stay ON | `guides/auth/general-configuration` | With **Confirm Email** disabled, Supabase "implicitly confirms the user's email in the database", so the promotion check would be meaningless. |
+| Security definer never in an exposed schema | `guides/database/postgres/row-level-security` | "A `security definer` function in an exposed schema is callable over the Data API with the creator's privileges. Never create one in a schema listed under 'Exposed schemas'." Set `search_path = ''`. Our helpers live in `private`. |
+| Wrap `auth.uid()` in `select` | `guides/database/postgres/row-level-security` | Causes an `initPlan`, which caches the result per statement. |
+| Storage policies and `storage.foldername` | `guides/storage/security/access-control`, `guides/storage/schema/helper-functions` | Per-user folder: `(storage.foldername(name))[1] = (select auth.jwt()->>'sub')`. "Policies control uploading, listing … and creating signed URLs." |
+| Signed URLs | `guides/storage/security/access-control`, `guides/storage/serving/downloads` | "A signed URL skips the policy check because Storage checked the policies when it created the URL". It works until it expires. |
+| Resumable uploads | `guides/storage/uploads/resumable-uploads` | TUS with the user's bearer token, `x-upsert`, and `createSignedUploadUrl` token in `x-signature`. |
+| Password recovery | `guides/auth/passwords` | `resetPasswordForEmail(email, { redirectTo })`, then `updateUser({ password })`. It doesn't reveal whether the account exists. |
+| Redirect URLs | `guides/auth/redirect-urls` | The Site URL is the fallback and is "critical for email confirmations and password resets". Use exact paths in production. Wildcards are for local or preview only. |
+| Server-side token verification | `guides/auth/server-side/creating-a-client`, `guides/auth/jwts` | `getClaims()` verifies the JWT signature. `getUser()` asks the Auth server. We use the Auth server round trip (`/auth/v1/user`) for Agents requests, because it also catches signed-out users. |
+
+**Not fetched (paths returned 404 in the docs repo):** the Google social-login guide and the RBAC custom-claims guide. The Google callback form `https://<project-ref>.supabase.co/auth/v1/callback` is **from memory, unverified**. The owner copies the exact value from the Supabase dashboard.

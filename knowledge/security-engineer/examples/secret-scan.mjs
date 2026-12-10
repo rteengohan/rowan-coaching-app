@@ -7,6 +7,7 @@ const rules = [
   ["Stripe webhook secret (real-looking)", /whsec_[0-9a-zA-Z]{24,}/], ["GitHub token", /gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}/],
   ["Anthropic key", /sk-ant-[0-9A-Za-z_-]{20,}/], ["Private key block", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ["Supabase service JWT", /eyJ[a-zA-Z0-9_-]{20,}\.eyJ[a-zA-Z0-9_-]{20,}\./],
+  ["Supabase secret key (Step 11: none may exist)", new RegExp("sb" + "_secret_" + "[0-9A-Za-z_-]{8,}")],
   ["Personal email (non-reserved domain)", /[\w.+-]+@(?!example\.(?:com|org|net)\b|resend\.dev\b|openfoodfacts\.org\b|anthropic\.com\b)[\w-]+\.(?:com|net|org|edu|io)\b/],
 ];
 let hits = 0;

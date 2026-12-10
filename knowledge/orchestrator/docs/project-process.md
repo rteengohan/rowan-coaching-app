@@ -12,3 +12,8 @@ Retrieved **2026-12-10** from this repo: `CLAUDE.md`, `docs/decisions.md`, `docs
   - The change is committed directly to `main`, and Netlify deploys production. Deploy Previews are off.
   - Don't plan PR, preview or second-approval tasks for it. Spec: `docs/agents-console-approval.md`.
 - **Documentation-only steps** don't touch provider settings, accounts, money or live changes.
+- **Step 11 rules (2026-12-10):**
+  - Supabase uses only `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` + the user's token, with no privileged key (D23).
+  - Unshared drafts are private even from the coach (D25).
+  - The Agents console may change only exact allowlisted public content files (D26).
+  - Auth changes are reviewed by Vera, and by Ines when the schema changes.

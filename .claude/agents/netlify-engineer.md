@@ -10,6 +10,7 @@ skills:
   - honest-status-labels
   - netlify-functions-limits
   - secrets-handling
+  - supabase-auth-user-token
 ---
 # Nell · `netlify-engineer`
 

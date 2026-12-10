@@ -9,6 +9,7 @@ skills:
   - privacy-fictional-data
   - honest-status-labels
   - supabase-rls-storage
+  - supabase-auth-user-token
   - secrets-handling
   - idempotent-retries
   - payments-ledger

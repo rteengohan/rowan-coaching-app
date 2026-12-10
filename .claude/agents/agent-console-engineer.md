@@ -10,6 +10,7 @@ skills:
   - honest-status-labels
   - claude-github-change-pipeline
   - secrets-handling
+  - supabase-auth-user-token
   - netlify-functions-limits
   - idempotent-retries
 ---

@@ -35,7 +35,8 @@ What this means for us:
 ## Secrets ([env vars](https://docs.netlify.com/build/environment-variables/overview/), [Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller/))
 
 - Give secrets the **Functions** scope and mark them **secret**. Netlify then scans the repo and build output for leaks. Only code running on Netlify sees unmasked values.
-- Planned secrets (the owner enters them in Netlify settings): `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY` (test), `STRIPE_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` (fine-grained, this repo only), `RESEND_API_KEY`, video provider key. Public values (`SUPABASE_URL`, anon/publishable key) can be build-scoped.
+- Planned secrets (the owner enters them in Netlify settings): `STRIPE_SECRET_KEY` (test), `STRIPE_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` (fine-grained, this repo only), `RESEND_API_KEY`, video provider key.
+- **Supabase (Step 11, see `docs/login-plan.md`):** only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, in the Builds and Functions scopes, **not** marked secret (the publishable key is public by design). Functions forward the caller's own access token, so RLS applies. **There is no Supabase service-role, secret or admin key in Netlify.** *(Superseded: the earlier privileged Supabase key entry was removed, decision D23.)*
 
 ## Deploys (class deployment)
 

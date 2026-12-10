@@ -1,5 +1,8 @@
 // Worked example: serving math with unknown-not-zero totals, using the real fixtures.
 // Run: node knowledge/open-food-facts-integrator/examples/serving-math.mjs
+// STEP 11 NOTE (D28): two lines below are superseded and wait for Basil's food step: (1) servings x serving_quantity
+// must not turn ml into grams without product-specific mass/density/portion data; (2) the kJ/4.184 fallback is
+// not adopted (owner decision Q19). Missing energy stays unknown (null), never zero.
 import fs from "node:fs"; import { pathToFileURL } from "node:url"; import { normalizeOffV3 } from "./normalize-v3.mjs";
 const load = c => normalizeOffV3(JSON.parse(fs.readFileSync(new URL(`./fixtures/${c}`, import.meta.url), "utf8")));
 export function kcalFor(food, { grams = null, servings = null }) {

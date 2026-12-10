@@ -1,6 +1,6 @@
 # Expert roster: the AI agent team
 
-*Last updated: 2026-12-10 · Steps 7–9: the roster is now implemented as Claude Code subagents in `.claude/agents/`, with skills in `.claude/skills/` and knowledge in `knowledge/`. First names, models and personalities: [agent-brains.md](agent-brains.md). Orchestration rules: `CLAUDE.md`.*
+*Last updated: 2026-12-10 · Step 11: Odile (`supabase-auth-engineer`) added, 16 agents. Steps 7–9: the roster is now implemented as Claude Code subagents in `.claude/agents/`, with skills in `.claude/skills/` and knowledge in `knowledge/`. First names, models and personalities: [agent-brains.md](agent-brains.md). Orchestration rules: `CLAUDE.md`.*
 
 ## Ground rules for every agent
 
@@ -29,30 +29,31 @@
 | `ux-designer-apple-hig` (**Wren**) | Interaction design per Apple HIG: one obvious *Ask Rowan*, ≤ 3-tap capture, navigation, empty and error states, calm encouraging copy | Flows, wireframes, microcopy | A first-time grader completes the handoff without help in 90 s |
 | `qa-engineer` | Test strategy and execution: unit, integration, Playwright e2e, axe accessibility, device test checklist, demo reset verification | Test suites, test reports | The suite is green on CI and the device checklist is updated honestly |
 | `netlify-engineer` | Creates and configures **this repo's own** Netlify project: build settings (tests run before build), env-var scopes, functions, scheduled functions, production deploys from `main` with **Deploy Previews turned off**, rollback | `netlify.toml`, deploy runbook | `main` deploys production automatically, no Deploy Previews are created, and the other assignments' projects are untouched |
-| *(Step 11)* Supabase authentication specialist | Added by `agent-builder` in Step 11 | — | — |
+| `supabase-auth-engineer` (**Odile**, added Step 11) | Supabase Auth sign-in (email sign-up with confirmation, login, logout, password recovery, Continue with Google). `profiles` and roles, self-promotion guards, coach assignments. RLS and private-storage ownership policies. The user-token check for every Agents/chat/Approve request. The owner-only promotion script. **No service-role, secret or admin key.** | `supabase/migrations/`, `supabase/manual/`, `supabase/tests/`, `docs/login-plan.md`, `docs/private-storage-plan.md`, `docs/supabase-setup-checklist.md` | Negative and positive RLS tests pass (local mock now, real Supabase once Rowan creates the project). Vera has signed off. No privileged key anywhere. |
 
 ## Shared skills map
 
 ● = primary owner · ○ = must apply it in their own work
 
-| Skill | orch | builder | arch | product | OFF | pwa | media | pay | remind | sec | console | Sable | Wren | qa | netlify |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Privacy and fictional-data hygiene | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ● | ○ | ○ | ○ | ○ | ○ |
-| Honest status labelling | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |  |  | ○ | ○ |
-| Idempotency and safe retries |  |  | ● |  | ○ | ○ | ○ | ○ | ○ |  | ○ |  |  | ○ |  |
-| Offline-first / IndexedDB |  |  | ○ |  | ○ | ● | ○ |  |  |  |  |  | ○ | ○ |  |
-| Time zones and local time |  |  | ○ | ○ |  |  | ○ | ○ | ● |  |  |  | ○ | ○ |  |
-| Supabase RLS and storage |  |  | ○ |  |  |  | ○ | ○ | ○ | ● | ○ |  |  | ○ |  |
-| Netlify Functions and limits |  |  | ○ |  | ○ |  | ○ | ○ | ○ | ○ | ○ |  |  |  | ● |
-| Secrets management |  | ○ |  |  |  |  |  | ○ | ○ | ● | ○ |  |  |  | ○ |
-| Accessibility (WCAG 2.2 AA) |  |  |  | ○ |  | ○ | ○ |  |  |  | ○ | ○ | ● | ○ |  |
-| Mobile-first and HIG patterns |  |  |  | ○ |  | ○ | ○ |  |  |  |  | ○ | ● | ○ |  |
-| Visual design tokens |  |  |  |  |  | ○ |  |  |  |  | ○ | ● | ○ |  |  |
-| Testing (Vitest/Playwright/axe) | ○ |  | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |  |  | ● | ○ |
-| Encouraging, non-medical copy |  |  |  | ● | ○ |  |  |  | ○ |  |  | ○ | ○ |  |  |
-| Claude API / GitHub API |  | ○ |  |  |  |  |  |  |  | ○ | ● |  |  |  | ○ |
-| Third-party attribution and licences |  |  | ○ | ○ | ● |  | ○ |  |  |  |  |  |  |  |  |
+| Skill | orch | builder | arch | product | OFF | pwa | media | pay | remind | sec | console | Sable | Wren | qa | netlify | auth |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Privacy and fictional-data hygiene | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ● | ○ | ○ | ○ | ○ | ○ | ○ |
+| Honest status labelling | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |  |  | ○ | ○ | ○ |
+| Idempotency and safe retries |  |  | ● |  | ○ | ○ | ○ | ○ | ○ |  | ○ |  |  | ○ |  |  |
+| Offline-first / IndexedDB |  |  | ○ |  | ○ | ● | ○ |  |  |  |  |  | ○ | ○ |  |  |
+| Time zones and local time |  |  | ○ | ○ |  |  | ○ | ○ | ● |  |  |  | ○ | ○ |  |  |
+| Supabase RLS and storage |  |  | ○ |  |  |  | ○ | ○ | ○ | ● | ○ |  |  | ○ |  | ○ |
+| Netlify Functions and limits |  |  | ○ |  | ○ |  | ○ | ○ | ○ | ○ | ○ |  |  |  | ● | ○ |
+| Secrets management |  | ○ |  |  |  |  |  | ○ | ○ | ● | ○ |  |  |  | ○ | ○ |
+| Accessibility (WCAG 2.2 AA) |  |  |  | ○ |  | ○ | ○ |  |  |  | ○ | ○ | ● | ○ |  |  |
+| Mobile-first and HIG patterns |  |  |  | ○ |  | ○ | ○ |  |  |  |  | ○ | ● | ○ |  |  |
+| Visual design tokens |  |  |  |  |  | ○ |  |  |  |  | ○ | ● | ○ |  |  |  |
+| Testing (Vitest/Playwright/axe) | ○ |  | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |  |  | ● | ○ | ○ |
+| Encouraging, non-medical copy |  |  |  | ● | ○ |  |  |  | ○ |  |  | ○ | ○ |  |  |  |
+| Claude API / GitHub API |  | ○ |  |  |  |  |  |  |  | ○ | ● |  |  |  | ○ |  |
+| Third-party attribution and licences |  |  | ○ | ○ | ● |  | ○ |  |  |  |  |  |  |  |  |  |
+| Supabase Auth with the user's token (no privileged key) |  |  | ○ |  |  |  |  |  |  | ○ | ○ |  |  |  | ○ | ● |
 
 ## Hand-offs
 
-product → Wren/Sable (flows, visuals) → architect (schema, routes) → specialists build in parallel behind interfaces → security review → qa → netlify deploy → orchestrator reports.
+product → Wren/Sable (flows, visuals) → architect (schema, routes) → Odile (auth, RLS, storage ownership) → specialists build in parallel behind interfaces → security review → qa → netlify deploy → orchestrator reports.

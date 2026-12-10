@@ -2,7 +2,7 @@
 
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
 - **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.
-- **Current stage:** Steps 7–9 done, plus the Agents-console class-flow correction (2026-12-10). **No application code yet.** Next: Step 10 agent interviews.
+- **Current stage:** Step 11 (login planning and setup files) done on 2026-12-10, **stopped for Rowan's login-plan review**. Step 10 interviews are preserved in `docs/step-10-interviews.md`. **No application code yet.** Setup SQL is local-mock tested only (`supabase/tests/`).
 - **Agents console, required class flow** (the only flow; see `docs/agents-console-approval.md`):
   1. Rowan signs in as the **single super admin**, sees the proposed diff, and **approves once**.
   2. A server function rechecks authorization, allowed paths, the expected file version and rate limits.
@@ -10,6 +10,8 @@
   4. **Netlify Deploy Previews are turned off** for the class deployment.
   - There is no PR step and no second approval. Security checks and tests stay (the server rechecks, and tests run in the production build).
 - **Read first:** `docs/README.md` → `docs/product-spec.md` → `docs/coaching-workflow.md` → `docs/decisions.md` → `docs/open-questions.md` → `docs/agent-brains.md`.
+- **Supabase keys (professor's constraint, D23):** only `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` plus the user's own access token. **No service-role, secret or admin key** anywhere (Netlify, runtime, client, tests, examples). Server functions forward the user's JWT so RLS applies. Super-admin promotion is owner-only manual SQL (`supabase/manual/promote-super-admin.sql`). See `docs/login-plan.md`.
+- **Access rule (D25):** an unshared draft is private even from the coach. Only a deliberately shared item is visible, and only to the assigned coach. The super-admin flag alone grants no client data.
 - **Privacy:** the raw product brief is private and must never be committed. Use fictional records only (reserved domains such as `example.com`). Keep client data, messages, payments, media and credentials out of code, docs, logs, screenshots and agent context. Rowan enters secrets in provider settings.
 - **Priority:** the weekly handoff (capture → coach review → next-call agenda → follow-up) must work end to end in a 90-second demo before anything else.
 - **Honesty:** label every capability Live / Sandbox/Test / Needs account / Needs device test / Needs owner approval.
@@ -17,7 +19,7 @@
 
 ## The agent team
 
-15 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 20 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
+16 project subagents live in `.claude/agents/` (IDs from `docs/expert-roster.md`, names and models in `docs/agent-brains.md`). 21 shared skills live in `.claude/skills/` and are preloaded through each agent's `skills` field.
 
 Every agent has `knowledge/<agent-id>/` containing `docs/` (dated official references) and `examples/` (worked examples, with `RESULTS.md` recording what was run). Each agent's **Before you answer** section makes it read that folder first.
 
@@ -33,7 +35,7 @@ To talk to one agent directly, ask for it by ID or first name, for example "Use 
 - Every task whose dependencies are met starts **in the same wave, in parallel**, one subagent each.
 - Parallel tasks must own **disjoint files**. If two might touch the same file, sequence them, or give one `isolation: worktree`.
 - Each delegation prompt is **self-contained**, because subagents don't see this conversation. It states the goal, inputs, owned files, done-when check, the reviewer, and what is out of scope (see `knowledge/orchestrator/examples/delegation-prompt.md`).
-- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console, class flow) and Nell (production-only deploys, Deploy Previews off). Quinn (QA) closes each wave.
+- Typical first wave: Wren (flows), Sable (tokens), Ines (schema), Dalia (seed week and stories). Then Odile (auth, RLS, storage ownership), Vera (RLS tests), Kai (outbox), Basil (food), Hollis (payments) and Tess (reminders). Then Juno (capture UI), Arlo (Agents console, class flow) and Nell (production-only deploys, Deploy Previews off). Quinn (QA) closes each wave.
 
 ### 3. Route the hand-offs
 Every agent ends with the **hand-off contract**:
@@ -64,6 +66,7 @@ Every change gets a reviewer **from a different specialty** before QA. Mandatory
 | coaching-product-specialist (Dalia) | ux-designer-apple-hig (Wren) | none |
 | netlify-engineer (Nell) | security-engineer (Vera) | none |
 | agent-builder (Tobin) | orchestrator (Maren) | none |
+| supabase-auth-engineer (Odile) | security-engineer (Vera) | **Ines**: schema or migration changes |
 
 - A reviewer reports findings as **blocking** or **non-blocking**. The author fixes blocking findings, and the reviewer re-checks.
 - Nobody approves their own work. Quinn (QA) runs the tests last and reports exact results.
@@ -78,4 +81,4 @@ Maren writes the step report (files, verification, status labels, decisions for 
 ## Maintaining the team
 - Tobin (`agent-builder`) owns `.claude/agents`, `.claude/skills` and `knowledge/`.
 - After any change, run `node knowledge/agent-builder/examples/validate-agents.mjs` and `claude plugin validate .claude/agents`.
-- The Supabase authentication specialist is added in **Step 11**, not earlier.
+- The Supabase authentication specialist, Odile (`supabase-auth-engineer`), was added in **Step 11** (2026-12-10).
