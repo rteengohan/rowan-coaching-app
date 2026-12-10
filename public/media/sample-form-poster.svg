@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="Illustration: bodyweight squat, side view (sample clip poster)">
+  <!-- Original project artwork (CC0, see LICENSE.txt). Illustrates the fictional sample clip: a bodyweight squat. -->
+  <rect width="480" height="270" fill="#17191c"/>
+  <g stroke="#3a3e44" stroke-width="1">
+    <path d="M0 60H480M0 120H480M0 180H480"/>
+    <path d="M120 0V230M240 0V230M360 0V230"/>
+  </g>
+  <rect x="0" y="230" width="480" height="40" fill="#24272b"/>
+  <path d="M40 230H440" stroke="#ff8a4c" stroke-width="4" stroke-linecap="round"/>
+  <!-- depth guide: hip crease just below knee height -->
+  <path d="M196 158H332" stroke="#ff8a4c" stroke-width="2" stroke-dasharray="6 6" opacity="0.8"/>
+  <g fill="none" stroke="#f3f1ec" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M246 228L262 226"/>
+    <path d="M254 226L292 162L220 160"/>
+    <path d="M220 160L262 92"/>
+    <path d="M258 104L318 120"/>
+  </g>
+  <circle cx="270" cy="72" r="18" fill="#f3f1ec"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fill="#f3f1ec">
+    <text x="28" y="40" font-size="13" font-weight="700" letter-spacing="2" fill="#ff8a4c">SAMPLE CLIP</text>
+    <text x="28" y="64" font-size="22" font-weight="800">Bodyweight squat</text>
+    <text x="28" y="86" font-size="13" fill="#c9c5bd">Side view · fictional</text>
+    <text x="340" y="152" font-size="12" fill="#ff8a4c">depth</text>
+  </g>
+</svg>

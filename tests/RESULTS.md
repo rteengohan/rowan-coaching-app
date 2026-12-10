@@ -50,3 +50,12 @@ None found.
 - Header measured in Chromium at 320, 390, 768, 820, 1024 and 1280 px on `/` and `/demo/today`: no horizontal scroll and no overlap between the brand and the nav; 44 px nav targets kept. Tablet widths (48–64rem) use a two-row header.
 - Full Playwright runs: the first overlapped a local measuring script (2 timeouts); a clean rerun had 1 phone timeout; the phone handoff spec repeated 3× passed 21/21; the final full run passed 106/106. Recorded as load flakes.
 - `content/checkin-questions.json` unchanged from a670dcc (three original questions).
+
+## Design and copy overhaul (Mira and Jules), branch only, 2026-12-10
+- How the specialists ran: Mira's implementation ran as a bounded general-purpose worker instructed to load `.claude/agents/fitness-product-designer.md`, its skills and knowledge folder (the new agent types were not loadable until the session refreshed). Jules's copy pass and Mira's final review were dispatched natively as `fitness-ux-writer` and `fitness-product-designer`.
+- `npm run typecheck`: exit 0. `npm test`: `Test Files  23 passed (23)` / `Tests  393 passed (393)`.
+- Final full run `E2E_PORT=8979 npx playwright test --trace off`: `112 passed (41.6s)` (106 earlier plus the new `today-layout.spec.ts`, which also passed 24/24 on 4 repeats).
+- Native review by Mira: ship, no blocker. Follow-ups: show the clip poster on the Today exercise card too (it appears in capture, inbox, agenda and with replies), and tidy "Reset sample week" wrapping to three lines at 320 px.
+- Phone reach at 390 x 844 (Today, first view): Log set bottom 559 px, Ask Rowan bottom 645 px, tab bar top 780 px (before: Log set about 1214 px).
+- Screenshots inspected (local only, not published): Home and Today at 320, 390, 768, 1280 px in light and dark; no sideways scroll at any width.
+- `validate-agents`: OK, 18 agents; `claude plugin validate`: passed. Secret scan clean (346 files); no-privileged-keys PASS (337 files). `content/checkin-questions.json` unchanged from dcf073e. No backend, auth, domain or storage files changed.

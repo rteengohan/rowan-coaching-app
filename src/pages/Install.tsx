@@ -61,7 +61,7 @@ export function Install() {
       {installed ? (
         <p role="status">You're already using the installed app. Nothing more to do here.</p>
       ) : (
-        <p>Install the app to open it from your Home Screen, use it full screen, and keep your drafts safe on this phone.</p>
+        <p>Install the app to open it from your Home Screen and use it full screen. The sample week stays in this browser's storage on this device.</p>
       )}
 
       <p>
@@ -107,10 +107,10 @@ export function Install() {
         <h2 className="visually-hidden">Offline and storage notes</h2>
         <ul>
           <li>After one visit online, the app shell and the sample week open without signal.</li>
-          <li>A note or clip you save with no signal stays on this phone and sends when you're back online. Never close it thinking it is lost: it stays until it is sent.</li>
+          <li>In the sample week, nothing is sent anywhere. Drafts and shared items stay in this browser on this device, and nobody else receives them. Sending to a real coach needs accounts, which aren't set up yet.</li>
           <li>On iPhone, the installed app and Safari keep <strong>separate</strong> storage. Anything you did in a Safari tab will not appear in the Home Screen app.</li>
           <li>Safari can clear a website's saved data after 7 days of not using it. An installed Home Screen app is exempt, so install it if you keep drafts.</li>
-          <li>Background upload is not available on iPhone. Open the app to retry, or tap Retry.</li>
+          <li>Nothing uploads in the background on iPhone. If something doesn't go through, open the app and tap Try again.</li>
         </ul>
       </Card>
     </div>

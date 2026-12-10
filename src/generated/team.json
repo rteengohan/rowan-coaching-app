@@ -528,7 +528,13 @@
           "today-hierarchy.md"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Benchmark comparison and visual overhaul: chalk-and-iron identity, Home focal sample session, workout-first Today, shared clip frame through capture, inbox and agenda, navigation, Check-in and Progress layouts, consistent empty/success/failure states",
+          "files": "`docs/design-benchmark.md`, `src/styles/tokens.css`, `src/styles/overhaul.css`, `src/pages/Home.tsx`, `src/pages/demo/*` (presentation)",
+          "verified": "Run as a bounded general-purpose worker with her exact saved brief (new agent types were not loadable mid-session); 393/393 unit, 106/106 e2e"
+        }
+      ]
     },
     {
       "id": "fitness-ux-writer",
@@ -556,7 +562,13 @@
           "state-messages.md"
         ]
       },
-      "step12": []
+      "step12": [
+        {
+          "task": "Coach Rowan's voice across the app; accurate agenda rule (only flagged items), sharing disclosure in the demo, no automatic exercise link, bodyweight sample clip vs weighted prescription, no unfounded promises",
+          "files": "`src/copy/strings.ts`, page copy, `public/guide/index.html`, `public/offline.html`, `src/pages/Install.tsx`, `docs/demo-guide.md`, `docs/design-benchmark.md`",
+          "verified": "Dispatched natively as `fitness-ux-writer`; no shell, so the session ran the tests"
+        }
+      ]
     },
     {
       "id": "qa-engineer",

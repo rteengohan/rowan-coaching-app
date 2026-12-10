@@ -25,7 +25,7 @@ var CORE_URLS = [
   "/icons/apple-touch-icon.png",
 ];
 // Best effort: a missing sample file must not block installing the shell.
-var OPTIONAL_URLS = ["/media/sample-form-clip.webm", "/media/sample-form-poster.png"];
+var OPTIONAL_URLS = ["/media/sample-form-clip.webm", "/media/sample-form-poster.svg"];
 
 var SENSITIVE_QUERY = /(^|[?&])(access_token|refresh_token|id_token|token|code|state|error_description|type)=/i;
 

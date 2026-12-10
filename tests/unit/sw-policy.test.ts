@@ -78,7 +78,7 @@ describe("service worker policy", () => {
     expect(decide("/assets/index-abc123.js")).toBe("asset");
     expect(decide("/icons/icon-192.png")).toBe("precache");
     expect(decide("/media/sample-form-clip.webm")).toBe("precache");
-    expect(decide("/media/sample-form-poster.png")).toBe("precache");
+    expect(decide("/media/sample-form-poster.svg")).toBe("precache");
     expect(decide("/demo/today?source=pwa", { mode: "navigate" })).toBe("navigate");
   });
 

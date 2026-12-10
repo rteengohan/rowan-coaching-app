@@ -196,7 +196,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
       <Button variant="primary" block onClick={useSample} data-testid="use-sample-clip">
         Use sample clip
       </Button>
-      <p className="hint">A short fictional squat clip. No camera or microphone needed.</p>
+      <p className="hint">A bodyweight squat clip, for demo only. It is not your goblet squat plan. No camera or microphone needed.</p>
 
       <div className="stack">
         <Button variant="secondary" block onClick={() => videoInput.current?.click()} data-testid="pick-video">

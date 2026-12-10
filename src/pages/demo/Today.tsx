@@ -12,7 +12,7 @@
  * Shared helpers (`useAsyncAction`, `ActionError`, `ViewSwitchNote`, `newId`) were moved to
  * src/app/demo-helpers.tsx during Wave 1 integration (Ines).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Button, Card, Field, Sheet } from "../../ui/index.ts";
 import { CaptureSheet } from "../../capture/CaptureSheet.tsx";
@@ -70,6 +70,8 @@ function ExerciseRow(p: {
   store: DemoStore;
   /** "current" renders the focal exercise card body (Mira); "row" is the compact session list. */
   variant?: "current" | "row";
+  /** Rendered right after the set logger on the current card (the Ask Rowan action). */
+  afterActions?: ReactNode;
 }) {
   const { exercise, log, store, workoutId } = p;
   const variant = p.variant ?? "row";
@@ -148,6 +150,9 @@ function ExerciseRow(p: {
             {detail ? <span className="rx__detail">{detail}</span> : null}
           </p>
         </div>
+        {stepper}
+        <ActionError message={action.error} onRetry={() => void action.retry()} busy={action.busy} />
+        {p.afterActions}
         {cue ? (
           <div className="cue">
             <p className="cue__label">{copy.today.cueLabel}</p>
@@ -155,8 +160,6 @@ function ExerciseRow(p: {
           </div>
         ) : null}
         {pips}
-        {stepper}
-        <ActionError message={action.error} onRetry={() => void action.retry()} busy={action.busy} />
       </div>
     );
   }
@@ -418,6 +421,8 @@ export function Today() {
     workout.exercises.find((e) => Math.max(0, logsByExercise.get(e.id)?.completedSets ?? 0) < e.sets) ??
     workout.exercises[workout.exercises.length - 1];
   const otherSteps = actions.followUps.length + actions.flagged.length;
+  // When every set is logged there is no "now": the card says the session is done and keeps Undo.
+  const allDone = doneSets >= totalSets && totalSets > 0;
 
   return (
     <div className="page stack today">
@@ -434,22 +439,6 @@ export function Today() {
               <span aria-hidden="true">{copy.today.setsDone(doneSets, totalSets)}</span>
             </p>
           </div>
-          <div className="meter">
-            <span className="meter__bar" aria-hidden="true">
-              <span style={{ inlineSize: `${Math.round(cp.fraction * 100)}%` }} />
-            </span>
-            <p>
-              {challenge.title}
-              {": "}
-              <span className="muted">
-                {cp.phase === "during"
-                  ? copy.today.challengeDay(cp.day, cp.total)
-                  : cp.phase === "before"
-                    ? copy.today.challengeBefore(challenge.startDate)
-                    : copy.today.challengeAfter}
-              </span>
-            </p>
-          </div>
         </div>
       </header>
 
@@ -459,7 +448,9 @@ export function Today() {
 
       {current ? (
         <section className="current ink stack" aria-label={copy.today.workoutTitle}>
-          <p className="eyebrow ink__eyebrow">{copy.today.nowEyebrow(workout.title)}</p>
+          <p className="eyebrow ink__eyebrow">
+            {allDone ? copy.today.sessionDoneEyebrow(workout.title) : copy.today.nowEyebrow(workout.title)}
+          </p>
           <ExerciseRow
             key={`${state.version}-${current.id}`}
             variant="current"
@@ -467,9 +458,8 @@ export function Today() {
             workoutId={workout.id}
             log={logsByExercise.get(current.id)}
             store={store}
-          />
-
-          <div className="ask-rowan stack">
+            afterActions={
+              <div className="ask-rowan stack">
             <Button
               type="button"
               variant="primary"
@@ -484,9 +474,15 @@ export function Today() {
             </p>
           </div>
 
-          {actions.replies.length > 0 ? (
-            <div className="replies stack">
-              <h3 className="replies__title">{copy.today.repliesOnExercise}</h3>
+            }
+          />
+        </section>
+      ) : null}
+
+      {actions.replies.length > 0 ? (
+        <section className="card stack replies-card" aria-labelledby="replies-title">
+          <h2 id="replies-title">{copy.today.repliesTitle(coach.name)}</h2>
+          <p className="muted">{copy.today.repliesHelp}</p>
               <ul className="stack">
                 {actions.replies.map((reply) => {
                   const source = state.items.find((i) => i.id === reply.itemId);
@@ -498,7 +494,7 @@ export function Today() {
                         <p className="reply__about">{copy.today.replyAbout(describeItem(source.kind, source.note))}</p>
                       ) : null}
                       {source?.mediaRef && source.kind !== "text" ? (
-                        <div className="clip clip--ink">
+                        <div className="clip">
                           <MediaPreview mediaRef={source.mediaRef} kind={source.kind} label={kindWord(source.kind)} />
                         </div>
                       ) : null}
@@ -506,8 +502,6 @@ export function Today() {
                   );
                 })}
               </ul>
-            </div>
-          ) : null}
         </section>
       ) : null}
 
@@ -552,6 +546,24 @@ export function Today() {
 
       <Card title={workout.title} eyebrow={copy.today.restTitle} className="stack session">
         <p className="muted">{doneSets >= totalSets && totalSets > 0 ? copy.today.allDone : copy.today.keepGoing}</p>
+        <div className="meter session__challenge">
+
+            <span className="meter__bar" aria-hidden="true">
+              <span style={{ inlineSize: `${Math.round(cp.fraction * 100)}%` }} />
+            </span>
+            <p>
+              {challenge.title}
+              {": "}
+              <span className="muted">
+                {cp.phase === "during"
+                  ? copy.today.challengeDay(cp.day, cp.total)
+                  : cp.phase === "before"
+                    ? copy.today.challengeBefore(challenge.startDate)
+                    : copy.today.challengeAfter}
+              </span>
+            </p>
+          </div>
+
         <ul className="stack exercise-list">
           {workout.exercises
             .filter((exercise) => exercise.id !== current?.id)

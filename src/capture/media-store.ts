@@ -5,7 +5,7 @@
 
 export const SAMPLE_CLIP_REF = "sample:form-clip";
 export const SAMPLE_CLIP_URL = "/media/sample-form-clip.webm";
-export const SAMPLE_POSTER_URL = "/media/sample-form-poster.png";
+export const SAMPLE_POSTER_URL = "/media/sample-form-poster.svg";
 
 const DB_NAME = "rowan-demo-media";
 const STORE = "media";

@@ -5,11 +5,11 @@ import "../styles/info.css";
 
 const copy = {
   title: "How it works",
-  lede: "One weekly handoff, from a quick question to the next call. Everything in the public demo uses fictional data and stays on your device.",
+  lede: "One weekly handoff, from a quick question to the next call. Everything in the public demo uses fictional data and stays in this browser on this device. Nobody else receives it.",
   steps: [
-    ["Capture", "A client taps Ask Rowan and sends a note, photo, clip or voice message. Three taps."],
-    ["Coach review", "The coach opens the inbox, sees only what was shared, replies and can flag it for the call."],
-    ["Next-call agenda", "Flagged items appear on the next call agenda by themselves. No copying."],
+    ["Capture", "A client taps Ask Rowan, adds a note, photo, clip or voice message, and chooses whether to share it. Three taps with the sample clip."],
+    ["Coach review", "The coach opens the inbox, sees only what was shared, replies, and can tap Flag for weekly call."],
+    ["Next-call agenda", "An item reaches the next call agenda only when the coach taps Flag for weekly call. A reply alone doesn't add it. No copying."],
     ["Follow-up", "The coach adds a follow-up. The client sees it on Today."],
   ] as const,
 };

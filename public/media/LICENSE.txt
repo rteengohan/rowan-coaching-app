@@ -6,3 +6,5 @@ abstract stick figure doing a squat. It contains no real person, voice, or
 client data.
 
 Licence: CC0 1.0 (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
+
+sample-form-poster.svg: original vector poster drawn by the project team (2026-12-10), CC0. It illustrates the same fictional bodyweight squat shown in the clip.

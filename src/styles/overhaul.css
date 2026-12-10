@@ -152,7 +152,10 @@ h2,
   display: grid;
   gap: var(--sp-2);
   min-width: 0;
+  max-width: 36rem;
 }
+/* On a reply the clip is a reminder of what was asked, so it stays thumbnail-sized. */
+.reply .clip { max-width: 22rem; }
 .clip video {
   aspect-ratio: 16 / 9;
   object-fit: contain;
@@ -602,9 +605,10 @@ p.notice::before {
 }
 .demo-sections .nav-link[aria-current="page"],
 .demo-sections .nav-link.is-active {
-  color: var(--c-on-ink);
-  background: var(--c-ink);
-  border-color: var(--c-ink);
+  /* Inverted chip (text colour fill, page colour label: 16:1 in both themes) plus bold weight. */
+  color: var(--c-bg);
+  background: var(--c-text);
+  border-color: var(--c-text);
   box-shadow: none;
 }
 .demo-sections .nav-link.is-active:focus-visible { outline-color: var(--c-focus); }
@@ -631,3 +635,21 @@ p.notice::before {
   .current .stepper.stepper { max-width: 28rem; }
   .current .pips { max-width: 40rem; }
 }
+
+/* ---------- Phone: reach the workout without scrolling (structural pass) ----------
+   At 390 x 844 the first Log set and Ask Rowan sit above the fixed tab bar. Targets stay >= 44px. */
+@media (max-width: 47.99rem) {
+  .demo-bar__inner.cluster { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-2); }
+  .demo-bar .segmented { flex-wrap: nowrap; }
+  .demo-bar .segmented__label { display: none; } /* the group keeps its accessible name */
+  .demo-bar__note { grid-column: 1 / -1; order: 3; font-size: var(--fs-xs, 0.75rem); margin: 0; }
+  .demo-bar [data-testid="demo-reset"] { justify-self: end; }
+  .demo-sections.demo-sections { padding-block: 4px; }
+  .today__head { gap: var(--sp-1); }
+  .today__head h1 { font-size: var(--fs-xl); line-height: 1.15; }
+  .today__head .eyebrow { margin: 0; }
+  .today .current { padding-block-start: var(--sp-4); }
+  .today .current .ink__eyebrow { margin: 0; }
+  .today.page { --stack-gap: var(--sp-3); }
+}
+.session__challenge { margin-block: var(--sp-2); }

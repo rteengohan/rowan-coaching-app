@@ -117,7 +117,7 @@ export const copy = {
     reset: "Reset sample week",
     resetTitle: "Reset the sample week?",
     resetBody:
-      "This puts the sample week back the way it started and clears anything you added on this device. Nothing else is affected.",
+      "This puts the sample week back the way it started and clears anything you added in this browser on this device. Nothing else is affected.",
     resetConfirm: "Reset sample week",
     resetting: "Resetting…",
     resetCancel: "Keep my sample week",
@@ -136,7 +136,7 @@ export const copy = {
     repo: "Source on GitHub",
     repoNewTab: "(opens in a new tab)",
     signIn: "Sign in",
-    note: "Sample data is fictional and stays on your device.",
+    note: "Sample data is fictional and stays in this browser on this device.",
   },
 
   swUpdate: {
@@ -152,24 +152,23 @@ export const copy = {
   },
 
   home: {
-    title: "Capture a question between sets. Coach Rowan answers before your call.",
-    lede: "One tap to ask, one place for answers, and every open question ready for your weekly call.",
+    title: "Ask your question between sets. Bring it to your weekly call.",
+    lede: "One tap to ask, one place for Coach Rowan's replies, and a call agenda built from what Coach Rowan flags.",
     primary: "Try a sample week",
     secondary: "How it works",
-    primaryHint: "No sign-in, no camera, no card. Everything stays on this device.",
+    primaryHint: "No sign-in, no camera, no card. The sample week is fictional and stays in this browser on this device.",
     benefitsTitle: "Why it helps",
     benefits: [
       { title: "Ask in seconds", body: "Send a form clip or a question right when it comes up, in three taps or fewer." },
-      { title: "Nothing gets lost", body: "Your questions wait safely until Coach Rowan has seen them." },
-      { title: "Calls start ready", body: "Open questions and next steps roll into your weekly call on their own." },
+      { title: "See where it stands", body: "Each question you share is listed on Today with its status, so you know what is still open." },
+      { title: "Calls start ready", body: "Coach Rowan flags what to cover, and flagged items land on your weekly call agenda." },
     ],
-    // PLACEHOLDER (Mira, 2026-12-10) for Jules: new slots for the sample-session preview.
     eyebrow: "Personal coaching with Rowan",
     previewLabel: "Sample session preview",
     previewEyebrow: "Sample session",
     previewSetLabel: (n: number) => `Set ${n}`,
     previewCueLabel: "Coach cue",
-    previewClipCaption: "Sample form clip, fictional, plays on this device",
+    previewClipCaption: "Sample clip: a bodyweight squat, for demo only. The plan above is weighted goblet squats.",
     statusLink: "See what works today",
     honestyTitle: "What is working today",
     honesty: [
@@ -195,15 +194,17 @@ export const copy = {
     keepGoing: "Log each set as you finish it. Any pace is fine.",
     exerciseSummary: (sets: number, reps: string, load?: string) =>
       `${sets} ${plural(sets, "set", "sets")} of ${reps}${load ? `, ${load}` : ""}`,
-    // PLACEHOLDER (Mira, 2026-12-10) for Jules: new slots on the current-exercise card.
     nowEyebrow: (workoutTitle: string) => `Now · ${workoutTitle}`,
     cueLabel: "Coach cue",
-    askAbout: (exerciseName: string) => `Your question goes to Coach Rowan with ${exerciseName}.`,
-    repliesOnExercise: "Coach Rowan replied",
+    askAbout: (exerciseName: string) => `In your note, say which exercise and set it's about, such as "${exerciseName}, set 2".`,
+    sessionDoneEyebrow: (title: string) => `Every set logged · ${title} · Undo is still on each exercise`,
+    repliesTitle: (coachName: string) => `Replies from ${coachName}`,
+    repliesHelp: "Each reply answers the question and clip shown with it. Replies aren't tied to a particular exercise.",
+    repliesOnExercise: "Coach Rowan replied to your question",
     restTitle: "Rest of today's session",
     restDone: "Done",
     restNow: "Now",
-    coachNextStepsOnly: "Coach Rowan's reply is on your exercise above.",
+    coachNextStepsOnly: "Coach Rowan's replies are in their own section above.",
     /** One short coach cue per sample exercise (general form cues, no medical advice). */
     cues: {
       "Goblet squat": "Hold the bell at your chest, sit down between your heels, and let your knees follow your toes.",
@@ -220,19 +221,21 @@ export const copy = {
     setGroupLabel: (name: string) => `Sets done for ${name}`,
     logFailed: "Couldn't save that set. Your other sets are safe.",
     askRowan: "Ask Rowan",
-    askHint: "Stuck on form or have a question? Send a clip or a note. It takes about 10 seconds.",
+    askHint: "Stuck on form or have a question? Send a clip or a note.",
 
     coachCardTitle: (coachName: string) => `From ${coachName}`,
     coachEmptyTitle: "Nothing new yet",
-    coachEmptyBody: "When Coach Rowan replies or adds a next step, it shows up here. Ask Rowan above to start.",
+    coachEmptyBody:
+      "When Coach Rowan adds a next step or flags a question for the weekly call, it shows up here. Tap Ask Rowan to share your first question.",
     replyTag: "Reply",
     followUpTag: "Next step",
     flaggedTag: "On our call list",
     replyAbout: (what: string) => `About: ${what}`,
 
     draftsTitle: "Your private drafts",
-    draftsPrivate: "Only you can see this",
-    draftsHelp: "Drafts stay with you until you choose to share them.",
+    draftsPrivate: "Only you can see this, on this device",
+    draftsHelp:
+      "Drafts are private to you on this device until you share them. In the sample week, sharing adds one to the demo Coach view in this browser.",
     draftsEmpty: "No drafts. Anything you keep private will wait here. Tap Ask Rowan, then Keep as private draft.",
     draftSendNow: "Send now",
     draftSaveForCall: "Save for our call",
@@ -243,7 +246,7 @@ export const copy = {
     sharedEmpty: "Questions you share will show their status here. Tap Ask Rowan above to send your first one.",
     statusAnswered: "Answered",
     statusOnCallList: "On our call list",
-    statusSavedForCall: "Saved for our call",
+    statusSavedForCall: "Saved for our call, not flagged yet",
     statusSent: "Sent, waiting for Coach Rowan",
 
     nextCallTitle: "Next call",
@@ -258,24 +261,24 @@ export const copy = {
 
   capture: {
     pickTitle: "Ask Coach Rowan",
-    title: "Ready to send?",
+    title: "Ready to share?",
     previewTitle: "Your clip",
     noteLabel: "Question for Coach Rowan (optional)",
-    noteHint: "Optional. You can send the clip on its own.",
+    noteHint: "Say which exercise and set it's about. You can also share the clip on its own.",
     sendNow: "Send now",
-    sendNowHint: "Coach Rowan sees it today.",
+    sendNowHint: "Shares it now with the demo Coach view.",
     saveForCall: "Save for our call",
-    saveForCallHint: "Waits for your weekly call. No ping.",
+    saveForCallHint: "Shares it with the demo Coach view, marked for your weekly call. It joins the agenda only when Coach Rowan flags it.",
     saveDraft: "Keep as private draft",
-    saveDraftHint: "Only you can see a draft.",
+    saveDraftHint: "Only you can see a draft, here on this device.",
     busy: "Saving…",
     failed: "That didn't go through. Your clip and note are kept on this device, so nothing is lost.",
-    sentNotice: "Sent to Coach Rowan.",
-    savedForCallNotice: "Saved for our call. Coach Rowan will see it before then.",
-    draftNotice: "Kept as a private draft. Only you can see it.",
-    sampleNotice: "This is a sample clip, so no camera was used.",
-    // PLACEHOLDER (Mira, 2026-12-10) for Jules: caption under the clip wherever it travels.
-    clipCaption: "The same clip goes to Coach Rowan's inbox and your call agenda.",
+    sentNotice: "Sent. It is now in the demo Coach view in this browser.",
+    savedForCallNotice: "Saved for our call. It is in the demo Coach view and joins the agenda when Coach Rowan flags it.",
+    draftNotice: "Kept as a private draft. Only you can see it, on this device.",
+    sampleNotice: "Sample clip: a bodyweight squat, for demo only. No camera was used.",
+    clipCaption:
+      "Sharing adds this to the demo Coach view in this browser on this device. It is fictional, and nobody else receives it.",
   },
 
   inbox: {
@@ -290,12 +293,12 @@ export const copy = {
     roleNoteBody: "The inbox is the coach's screen. Switch to Coach view to see what clients have shared.",
     roleNoteButton: "Switch to Coach view",
     sentNow: "Sent now",
-    savedForCall: "Saved for the call",
+    savedForCall: "Client saved it for the call",
     sharedAt: (when: string) => `Shared ${when}`,
     questionLabel: "Question",
     noQuestion: "No question added. The clip speaks for itself.",
     replyLabel: (name: string) => `Reply to ${name}`,
-    replyHint: "Plain and kind is perfect.",
+    replyHint: "Answer the question and clip above. Plain and kind is perfect.",
     replySend: "Send",
     replySending: "Sending…",
     replySent: "Your replies",
@@ -316,25 +319,25 @@ export const copy = {
 
   agenda: {
     title: "Call agenda",
-    lede: "Everything shared and still open rolls in here by itself. Private drafts never do.",
+    lede: "An item joins this agenda when the coach taps Flag for weekly call. A reply, or the client's Save for our call, doesn't add it. Private drafts never appear.",
     nextCallTitle: "Next call",
     nextCallZone: (zone: string) => `Shown in your time zone: ${zone}`,
     itemsTitle: "To talk about",
     itemsEmptyTitle: "Nothing on the agenda yet",
-    itemsEmptyBody: "When a shared question is flagged or answered, it joins the agenda. Try the sample week to create one.",
+    itemsEmptyBody:
+      "Nothing is flagged yet. An item appears here after the coach taps Flag for weekly call in the Coach inbox. Try the sample week to see it happen.",
     itemsEmptyButton: "Go to Today",
     flaggedTag: "Flagged for our call",
     replyTag: "Coach replied",
     followUpTag: "Follow-up",
     followUpsTitle: "Open follow-ups",
-    followUpsEmpty: "No open follow-ups. A clear list is a good start. Coach Rowan adds next steps after you share a question.",
+    followUpsEmpty: "No open follow-ups. A clear list is a good start. Coach Rowan can add one from the Coach inbox.",
     markDone: "Mark done",
     markDoneLabel: (text: string) => `Mark done: ${text}`,
     markingDone: "Saving…",
     markDoneFailed: "Couldn't mark that done. It is still on the list.",
     ownerClient: "For the client",
     ownerCoach: "For the coach",
-    // PLACEHOLDER (Mira, 2026-12-10) for Jules.
     clipLabel: "Shared clip",
   },
 } as const;
