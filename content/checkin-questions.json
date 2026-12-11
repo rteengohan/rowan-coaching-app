@@ -18,6 +18,12 @@
       "prompt": "What is one small step you want to take next week?",
       "hint": "Pick something you feel sure you can do, like a 10-minute walk on Tuesday.",
       "maxLength": 280
+    },
+    {
+      "id": "next-call",
+      "prompt": "What would you like us to go over on our next call?",
+      "hint": "Optional. Share a topic for Coach Rowan.",
+      "maxLength": 280
     }
   ]
 }
