@@ -57,6 +57,9 @@ set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000b","role":"
 insert into public.items (id, kind, body, visibility, media_path) values
   (:'S2', 'voice_memo', 'Demo shared: knee feels fine today', 'shared', :'B' || '/' || :'S2' || '/memo.m4a');
 insert into storage.objects (bucket_id, name, owner_id) values ('media', :'B' || '/' || :'S2' || '/memo.m4a', :'B');
+-- Explicit, assignment-bound share to coach K (migration 20261211000100); the legacy flag alone grants nothing.
+select grant_id as gb from public.my_coach() \gset
+select rowan_test.lives(format('select public.share_question(%L, %L, %L, %L)', :'S2', :'gb', :'B' || '/' || :'S2' || '/memo.m4a', gen_random_uuid()), 'client B explicitly shares S2 with coach K');
 select rowan_test.ok((select count(*) from public.items where owner_id = :'A') = 0, 'group member B cannot read any of client A items (draft or shared)');
 select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/%') = 0, 'group member B cannot read any of client A media');
 select rowan_test.ok(rowan_test.affected($$update public.items set body = 'x' where owner_id = '00000000-0000-4000-8000-00000000000a'$$) = 0, 'group member B cannot edit client A items');
@@ -75,7 +78,8 @@ set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000f","role":"authenticated"}';
 select rowan_test.ok((select count(*) from public.items where owner_id = :'A') = 0, 'unrelated coach K cannot read client A items');
 select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/%') = 0, 'unrelated coach K cannot read client A media');
-select rowan_test.ok((select count(*) from public.items where id = :'S2') = 1, 'coach K reads the shared item of assigned client B (positive control)');
+select rowan_test.ok((select count(*) from public.item_shares where item_id = :'S2') = 1, 'coach K reads the explicit share from assigned client B (positive control)');
+select rowan_test.ok((select count(*) from public.items where id = :'S2') = 0, 'coach K has no direct item access (old path retired)');
 select rowan_test.ok((select count(*) from storage.objects where name like :'B' || '/' || :'S2' || '/%') = 1, 'coach K reads the shared media of assigned client B (positive control)');
 select rowan_test.ok(rowan_test.affected($$update public.items set body = 'coach edit' where id = '10000000-0000-4000-8000-0000000000b2'$$) = 0, 'coach access is read-only for now (no item updates)');
 select rowan_test.throws($$insert into public.coach_assignments (client_id, coach_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000f')$$, 'a coach cannot assign themself to another client');

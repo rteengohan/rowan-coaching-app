@@ -1,4 +1,5 @@
--- LOCAL MOCK ONLY (not real Supabase). Runs after PART 3 gave R the coach role. R is assigned to A.
+-- LOCAL MOCK ONLY (not real Supabase). Since migration 20261211000100 the coach reads only explicit,
+-- assignment-bound shares (section 07); the legacy visibility flag grants nothing. Runs after PART 3 gave R the coach role. R is assigned to A.
 \set A  '00000000-0000-4000-8000-00000000000a'
 \set R  '00000000-0000-4000-8000-00000000000c'
 \set D1 '10000000-0000-4000-8000-0000000000d1'
@@ -8,9 +9,9 @@
 set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}';
 select rowan_test.lives($$insert into public.coach_assignments (client_id, coach_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c')$$, 'super admin with coach role assigns client A to themself');
-select rowan_test.ok((select count(*) from public.items where id = :'S1') = 1, 'assigned coach reads client A shared item');
+select rowan_test.ok((select count(*) from public.items where id = :'S1') = 0, 'legacy shared flag alone no longer grants the coach the item (explicit share required, section 07)');
 select rowan_test.ok((select count(*) from public.items where id = :'D1') = 0, 'assigned coach cannot read client A unshared draft');
-select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'S1' || '/%') = 1, 'assigned coach reads media of the shared item');
+select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'S1' || '/%') = 0, 'legacy shared flag alone no longer grants its media (explicit share required)');
 select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'D1' || '/%') = 0, 'assigned coach cannot read media of the unshared draft');
 select rowan_test.ok((select count(*) from public.items where id = :'S2') = 0, 'coach R cannot read client B shared item (B is assigned to K)');
 select rowan_test.ok((select count(*) from storage.objects where name like '00000000-0000-4000-8000-00000000000b/%') = 0, 'coach R cannot read client B media');
@@ -24,8 +25,8 @@ select rowan_test.ok(rowan_test.affected($$update public.items set visibility = 
 reset role;
 set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}';
-select rowan_test.ok((select count(*) from public.items where id = :'D1') = 1, 'after sharing, assigned coach reads the item');
-select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'D1' || '/%') = 1, 'after sharing, assigned coach reads its media');
+select rowan_test.ok((select count(*) from public.items where id = :'D1') = 0, 'setting the legacy shared flag does not share it with the coach');
+select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'D1' || '/%') = 0, 'setting the legacy shared flag does not share its media');
 reset role;
 set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}';

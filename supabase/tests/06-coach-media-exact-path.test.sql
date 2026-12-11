@@ -14,6 +14,9 @@ set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select rowan_test.lives($$insert into storage.objects (bucket_id, name, owner_id) values ('media', '00000000-0000-4000-8000-00000000000a/10000000-0000-4000-8000-0000000000a1/retake.mp4', auth.uid()::text)$$, 'client A stores an unshared sibling in the shared item folder');
 select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'S1' || '/%') = 2, 'client A sees both of their own objects');
+-- Explicit, assignment-bound share of S1 with its exact clip (migration 20261211000100).
+select grant_id as g6 from public.my_coach() \gset
+select rowan_test.lives(format('select public.share_question(%L, %L, %L, %L)', :'S1', :'g6', :'A' || '/' || :'S1' || '/clip.mp4', gen_random_uuid()), 'client A explicitly shares S1 and its exact clip with coach R');
 reset role;
 
 -- The assigned coach reads the shared clip (items.media_path) and nothing else in that folder.
@@ -27,7 +30,8 @@ select rowan_test.ok(private.coach_can_read_media(:'A' || '/' || :'S1' || '/clip
 reset role;
 
 -- Extra negatives (Vera's review): a shared item with no media_path exposes nothing in its folder,
--- media_path can't point into another item's folder, and re-pointing media_path moves access.
+-- media_path can't point into another item's folder, and re-pointing the item's media_path does NOT
+-- change what was shared (the share keeps its exact snapshot path).
 \set N1 '10000000-0000-4000-8000-0000000000c1'
 set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}';
@@ -40,6 +44,6 @@ reset role;
 set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}';
 select rowan_test.ok((select count(*) from storage.objects where name like :'A' || '/' || :'N1' || '/%') = 0, 'a shared item without media_path exposes no file in its folder');
-select rowan_test.ok((select count(*) from storage.objects where name = :'A' || '/' || :'S1' || '/retake.mp4') = 1, 'after re-pointing, the coach reads the new media_path');
-select rowan_test.ok((select count(*) from storage.objects where name = :'A' || '/' || :'S1' || '/clip.mp4') = 0, 'after re-pointing, the old clip is no longer readable');
+select rowan_test.ok((select count(*) from storage.objects where name = :'A' || '/' || :'S1' || '/retake.mp4') = 0, 'after re-pointing, the retake is still not shared');
+select rowan_test.ok((select count(*) from storage.objects where name = :'A' || '/' || :'S1' || '/clip.mp4') = 1, 'after re-pointing, the coach still sees only the exact clip that was shared');
 reset role;

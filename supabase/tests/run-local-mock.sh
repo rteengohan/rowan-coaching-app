@@ -110,7 +110,7 @@ part 3 | fill "$U" unverified@example.com > "$WORK/p3-unverified.sql"
 expect "PART 3 refuses an unverified identity" "$WORK/p3-unverified.sql" "REFUSED: not exactly one verified"
 
 echo "-- 03 sharing: super admin alone, group member, unrelated coach"
-section "03 sharing super-admin-only" "$TEST_DIR/03-sharing-super-admin-only.test.sql" 35
+section "03 sharing super-admin-only" "$TEST_DIR/03-sharing-super-admin-only.test.sql" 37
 
 echo "-- PART 3: coach role for the verified super admin"
 expect "PART 3 grants the coach role to the verified candidate" "$WORK/p3-early.sql" "COACH ROLE GRANTED: $R"
@@ -118,7 +118,8 @@ expect "PART 3 grants the coach role to the verified candidate" "$WORK/p3-early.
 echo "-- 04 sharing: assigned coach"
 section "04 sharing assigned coach" "$TEST_DIR/04-sharing-assigned-coach.test.sql" 21
 section "05 agent console state" "$TEST_DIR/05-agent-console-state.test.sql" 27
-section "06 coach media exact path" "$TEST_DIR/06-coach-media-exact-path.test.sql" 15
+section "06 coach media exact path" "$TEST_DIR/06-coach-media-exact-path.test.sql" 16
+section "07 assignment-bound shares" "$TEST_DIR/07-assignment-bound-shares.test.sql" 62
 
 su postgres -c "dropdb --if-exists '$DB'"
 [ "$PASS" -gt 0 ] || fail_reason "no tests passed at all (PASS=0)"
