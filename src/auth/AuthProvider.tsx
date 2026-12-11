@@ -21,7 +21,11 @@ const UNCONFIGURED: AuthState = {
 
 const AuthContext = createContext<AuthState>(UNCONFIGURED);
 
-type Loaded = { session: Session | null; profile: AuthProfile | null | undefined };
+/**
+ * `profile`: the role row of exactly `session.user.id`, or null if it couldn't be read.
+ * `pending`: a newer user's profile is still loading. Shown as "loading", never with the old role.
+ */
+type Loaded = { session: Session | null; profile: AuthProfile | null | undefined; pending?: boolean };
 
 /** Reads the caller's OWN profile row under RLS with their own token. Null on any failure. */
 async function loadProfile(userId: string): Promise<AuthProfile | null> {
@@ -49,15 +53,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return;
+    const client = supabase;
     let alive = true;
-    const apply = async (session: Session | null): Promise<void> => {
-      const profile = session ? await loadProfile(session.user.id) : undefined;
-      if (alive) setState({ session, profile });
+    // Monotonic sequence: every auth read or event takes the next number when it ARRIVES. Only
+    // the newest may write state, so a slow profile, a late initial read or an old event can
+    // never overwrite a sign-out, a newer sign-in or a different account.
+    let seq = 0;
+    let shown: Loaded | "loading" = "loading";
+    const show = (next: Loaded | "loading") => {
+      shown = next;
+      setState(next);
     };
-    void supabase.auth.getSession().then(({ data }) => apply(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      // Defer: never call Supabase from inside this callback (avoids a client deadlock).
-      setTimeout(() => void apply(session), 0);
+    const current = (my: number) => alive && my === seq;
+
+    const receive = (my: number, session: Session | null) => {
+      if (!current(my)) return;
+      if (!session) {
+        show({ session: null, profile: undefined }); // clear identity at once
+        return;
+      }
+      const prev = shown === "loading" ? null : shown;
+      if (prev?.session && prev.session.user.id === session.user.id && !prev.pending) {
+        // Same account (e.g. token refresh): keep the verified profile, no query, no flash.
+        show({ session, profile: prev.profile });
+        return;
+      }
+      // New or different account: drop the previous identity and role immediately.
+      show({ session, profile: undefined, pending: true });
+      // Defer the profile query: never call Supabase from inside the auth callback.
+      setTimeout(() => {
+        if (!current(my)) return;
+        void loadProfile(session.user.id).then((profile) => {
+          if (current(my)) show({ session, profile });
+        });
+      }, 0);
+    };
+
+    const first = ++seq;
+    client.auth.getSession().then(
+      ({ data }) => receive(first, data.session),
+      () => {
+        if (current(first)) show({ session: null, profile: undefined });
+      },
+    );
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      receive(++seq, session); // invalidates every older read or event right now
     });
     return () => {
       alive = false;
@@ -78,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     if (!supabase) return UNCONFIGURED;
-    if (state === "loading") return { status: "loading", getAccessToken, signOut };
+    if (state === "loading" || state.pending) return { status: "loading", getAccessToken, signOut };
     if (!state.session) return { status: "signed_out", getAccessToken, signOut };
     return {
       status: "signed_in",
