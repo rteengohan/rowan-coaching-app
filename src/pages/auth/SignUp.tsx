@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../../auth/supabase.ts";
 import { Button, Field } from "../../ui/index.ts";
 import { NotSetUp } from "./NotSetUp.tsx";
 
 export function SignUp() {
+  const nav = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
@@ -17,13 +19,14 @@ export function SignUp() {
     setBusy(true);
     setMsg("");
     try {
-      const { error } = await client.auth.signUp({
+      const { data, error } = await client.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
-      if (error) setMsg("We could not create that account. Check the details and try again.");
-      else setSent(true);
+      if (error) setMsg("We couldn’t create that account. Check the details and try again.");
+      else if (data.session) nav("/app", { replace: true }); // already signed in (confirmation not required)
+      else setSent(true); // confirmation email required
     } catch {
       setMsg("Could not reach sign-up. Try again.");
     } finally {
@@ -41,7 +44,11 @@ export function SignUp() {
   }
   return (
     <div className="page stack">
-      <h1>Create account</h1>
+      <h1>Create your client account</h1>
+      <p>
+        This is your own account for training with Coach Rowan. We only ask for an email and a password. Coach and
+        developer access are separate roles that Rowan sets up; nothing here can change them.
+      </p>
       <form className="stack" onSubmit={(e) => void submit(e)}>
         <Field label="Email">
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

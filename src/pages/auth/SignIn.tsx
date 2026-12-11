@@ -45,6 +45,13 @@ export function SignIn() {
   return (
     <div className="page stack">
       <h1>Sign in</h1>
+      <p>
+        Sign in to your own client account to see your training. Coaches and developers use the same sign-in; their
+        extra access comes from roles Rowan sets up, never from anything chosen here.
+      </p>
+      <p className="muted">
+        Just exploring? <a href="/demo/today">Try the sample week</a> (no account needed).
+      </p>
       <form className="stack" onSubmit={(e) => void submit(e)}>
         <Field label="Email">
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

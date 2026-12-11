@@ -113,9 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.session?.access_token ?? null;
   }, []);
 
+  /** Rejects when sign-out didn't finish (thrown or SDK-returned error), so callers can stay put. */
   const signOut = useCallback(async (): Promise<void> => {
     if (!supabase) return;
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }, []);
 
   const value = useMemo<AuthState>(() => {

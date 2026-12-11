@@ -1,40 +1,49 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../auth/supabase.ts";
+import { exchangeOnce, readAuthParams, scrubAuthUrl } from "../../auth/authUrl.ts";
 import { Button, Field } from "../../ui/index.ts";
 import { NotSetUp } from "./NotSetUp.tsx";
 
-/** Set a new password after following the recovery link (PKCE code, then updateUser). */
+/**
+ * Set a new password only after a fresh, successful RECOVERY exchange, for that exact account.
+ * A regular sign-in code, an existing session, or a different account at submission is refused.
+ */
 export function ResetPassword() {
   const nav = useNavigate();
-  const [ready, setReady] = useState(false);
+  const [recoveryUser, setRecoveryUser] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const ran = useRef(false);
 
   useEffect(() => {
-    if (!supabase || ran.current) return;
-    ran.current = true;
+    if (!supabase) return;
     const client = supabase;
+    let alive = true;
+    const { code, error } = readAuthParams();
     void (async () => {
+      let user: string | null = null;
+      let text = "Open the reset link from your email to set a new password.";
       try {
-        // Only a fresh recovery code unlocks the form. An existing session alone does not, so
-        // an unattended signed-in device cannot be used to change the password (review N2).
-        const code = new URL(window.location.href).searchParams.get("code");
-        if (!code) {
-          setMsg("Open the reset link from your email to set a new password.");
-          return;
+        if (!error && code) {
+          const r = await exchangeOnce(client, code);
+          if (!r.failed && r.session && r.user && r.redirectType === "recovery") user = r.user.id;
+          else text = "This link can’t be used to reset a password. Request a new reset link.";
+        } else if (error) {
+          text = "This reset link has expired or was already used. Request a new one.";
         }
-        const { error } = await client.auth.exchangeCodeForSession(code);
-        // The code is single-use: drop it from the address bar either way (review N3).
-        window.history.replaceState(null, "", window.location.pathname);
-        if (error) throw error;
-        setReady(true);
       } catch {
-        setMsg("This reset link has expired or was already used. Request a new one.");
+        text = "This reset link has expired or was already used. Request a new one.";
+      } finally {
+        scrubAuthUrl(); // drop the code and any error, even on throws
       }
+      if (!alive) return;
+      setRecoveryUser(user);
+      if (!user) setMsg(text);
     })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (!supabase) return <NotSetUp />;
@@ -42,14 +51,22 @@ export function ResetPassword() {
 
   async function submit(e: FormEvent): Promise<void> {
     e.preventDefault();
+    if (!recoveryUser) return;
     setBusy(true);
     setMsg("");
     try {
+      // Re-check right before changing anything: the same account must still be signed in.
+      const { data } = await client.auth.getSession();
+      if (!data.session || data.session.user.id !== recoveryUser) {
+        setRecoveryUser(null);
+        setMsg("Your sign-in changed, so the password wasn’t changed. Open the reset link again.");
+        return;
+      }
       const { error } = await client.auth.updateUser({ password });
-      if (error) setMsg("We could not update the password. Try a different one.");
+      if (error) setMsg("We couldn’t update the password. Try a different one.");
       else nav("/app", { replace: true });
     } catch {
-      setMsg("Could not reach sign-in. Try again.");
+      setMsg("Couldn’t reach sign-in. Try again.");
     } finally {
       setBusy(false);
     }
@@ -59,17 +76,10 @@ export function ResetPassword() {
     <div className="page stack">
       <h1>Choose a new password</h1>
       {msg ? <p role="alert">{msg}</p> : null}
-      {ready ? (
+      {recoveryUser ? (
         <form className="stack" onSubmit={(e) => void submit(e)}>
           <Field label="New password" hint="At least 8 characters.">
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Button type="submit" variant="primary" block disabled={busy}>
             Save password

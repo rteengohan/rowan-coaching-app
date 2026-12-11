@@ -103,3 +103,9 @@ None found.
 - Local throwaway PostgreSQL 16 only (each run used a fresh `rowan_q23_<time>` database, confirmed absent first and dropped after). `bash supabase/tests/run-local-mock.sh`: `200 passed, 0 failed (NOT a real Supabase database)`. New section 07: 62 checks. Sections 03, 04 and 06 adapted: their former positive coach-access assertions now require an explicit share (03, 06) or assert the legacy flag grants nothing (04); every negative assertion kept.
 - Vera (native `security-engineer`, read-only): pass, no blocking; both notes applied (own-folder prefix check; overwrite lock with tests).
 - Not proven here: real Supabase Auth JWTs and the Storage API (signed URLs, uploads) are mocked.
+
+## Login quality milestone (development branch, mocked), 2026-12-11
+- `src/auth/authUrl.ts`: reads the PKCE code and provider errors; one exchange per code (React StrictMode safe); scrubs code, error and flow parameters in `finally` while keeping the route, other parameters and history state. `detectSessionInUrl: false` and manual PKCE unchanged.
+- AuthCallback: no code, a provider error, a failed exchange or no returned session is a failure (no fallback to an older session). ResetPassword: requires a fresh exchange with `redirectType: "recovery"` and the same account at submission; refuses a regular sign-in result, a changed account or no session. Sign-out errors (thrown or SDK-returned) propagate; Account stays put with a retry. SignUp handles an issued session and confirmation required. Sign-in and sign-up copy explain the personal client account versus roles Rowan sets up; no role choice or extra data.
+- New `tests/unit/auth-pages.test.tsx` (13 tests, mocked Supabase, synthetic users): 8 fail against the previous code, all pass now.
+- `npm run typecheck`: exit 0. `npm test`: `Test Files  36 passed (36)` / `Tests  498 passed (498)`. Build passed. Playwright auth-guard and routes specs: `64 passed`.
