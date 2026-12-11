@@ -132,6 +132,16 @@ function ScopedPilot({scope,developer,routines,demo}:Props) {
     const note:SetNote={id:crypto.randomUUID(),day,body,done:false,draft:true,set};
     if (update({...plan,notes:[note,...plan.notes]})) go("support",day,note.id);
   }
+  /** Save (or update) one meal's question for the next private 1-on-1. Stable id: never a duplicate. */
+  function saveMeal(m:{mealId:string; label:string; body:string}) {
+    const id="meal-"+m.mealId;
+    const prev=plan.notes.find(n=>n.id===id);
+    const note:Note={id,day,body:m.body,done:prev?.done??false,meal:{mealId:m.mealId,label:m.label},...(prev?.shared?{shared:true}:{})};
+    return update({...plan,notes:[note,...plan.notes.filter(n=>n.id!==id)]});
+  }
+  function withdrawMeal(mealId:string) {
+    return update({...plan,notes:plan.notes.filter(n=>n.id!=="meal-"+mealId)});
+  }
   function returnToLog(note:Note) {
     const workout=slots.find(s=>s.kind==="workout" && s.day===note.day && s.id===note.set?.eventId);
     if (workout) {returnLift.current=note.set?.liftId;go("workout",note.day,workout.id,true);}
@@ -233,7 +243,9 @@ function ScopedPilot({scope,developer,routines,demo}:Props) {
       {view==="workout" && active && <Workout scope={scope} day={day} title={active.title} exercises={active.exercises} targets={active.targets} eventId={active.id} onBack={back} onAsk={ask} onAskSet={askSet}/>}
       {(view==="progress" || view==="meals") && <>
         <div className="jk-jump"><button aria-label="Previous day" onClick={()=>go(view,shift(day,-1))}><Icon name="left"/></button><input aria-label="Journal date" type="date" value={day} onChange={e=>{if(e.target.value)go(view,e.target.value);}}/><button aria-label="Next day" onClick={()=>go(view,shift(day,1))}><Icon name="right"/></button></div>
-        <Journal key={scope+day+view} scope={scope} day={day} mode={view} onBack={back} onAsk={ask}/>
+        <Journal key={scope+day+view} scope={scope} day={day} mode={view} onBack={back} onAsk={ask}
+          focus={query.get("id") ?? undefined} saved={new Set(plan.notes.filter(n=>n.meal && n.day===day).map(n=>n.meal!.mealId))}
+          onSaveMeal={saveMeal} onWithdrawMeal={withdrawMeal} onOpenCall={()=>go("support",day)}/>
       </>}
       {view==="edit" && <Editor day={day} slot={active} slots={slots} routines={routines} onCancel={back} onSave={save} onDelete={s=>{
         if(status(s)==="new" && update({...plan,slots:slots.filter(x=>x.id!==s.id)}))go("calendar",s.day,undefined,true);
@@ -277,7 +289,9 @@ function ScopedPilot({scope,developer,routines,demo}:Props) {
           </div>}
           <p>{note.body}</p>
           <small>{note.shared?"Added to the sample agenda.":"Saved on this device. Rowan hasn’t received this."}</small><br/>
+          {note.meal && <p className="jk-note-set"><strong>{note.meal.label}</strong></p>}
           {note.set && <button className="jk-text" onClick={()=>returnToLog(note)}>Back to workout</button>}
+          {note.meal && <button className="jk-text" onClick={()=>go("meals",note.day,note.meal!.mealId)}>Back to meal</button>}
           <button className="jk-text" onClick={()=>changeNote({...note,done:!note.done})}>{note.done?"Reopen":"Mark discussed"}</button>
           {sample && demo && !note.done && (note.shared ? <Link to="/demo/agenda">See sample agenda</Link>:<button className="jk-text" disabled={pending} onClick={()=>void share(note)}>Add to sample agenda</button>)}
           <button className="jk-text" onClick={()=>update({...plan,notes:plan.notes.filter(n=>n.id!==note.id)})}>Remove local note</button>

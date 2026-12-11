@@ -87,3 +87,15 @@
   .jk .jr .jr-thumb { width: 58px; }
   .jk .jr .jr-thumb :is(img,video) { height: 58px; }
 }
+
+/* Meal-to-meeting flow */
+.jr-kinds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.jr-kinds legend { font-size: .875rem; margin-bottom: 4px; }
+.jr-kind { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; opacity: .8; }
+.jr-kind.is-on { opacity: 1; font-weight: 700; outline: 2px solid currentColor; }
+.jr-kind input { width: 1.1rem; height: 1.1rem; }
+.jr-ask { display: grid; gap: 8px; margin-top: 8px; }
+.jr-check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.jr-thumb-empty { background: rgba(127,127,127,.15); border-radius: 8px; }
+.jr-item.is-focus { outline: 3px solid currentColor; outline-offset: 2px; }
+.jr-add { width: 100%; }

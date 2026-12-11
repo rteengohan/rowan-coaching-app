@@ -11,11 +11,14 @@ export type Slot = {id:string; day:string; title:string; time:string; kind:Kind;
 export type SetContext = {
   eventId:string; liftId:string; exercise:string; number:number; effort:string; clip?:string;
 };
-export type Note = {id:string; day:string; body:string; done:boolean; shared?:boolean; set?:SetContext; draft?:boolean};
+/** A meal question saved for the next private 1-on-1: points back to the exact meal on its day. */
+export type MealRef = {mealId:string; label:string};
+export type Note = {id:string; day:string; body:string; done:boolean; shared?:boolean; set?:SetContext; draft?:boolean; meal?:MealRef};
 export type SetNote = Note & {set:SetContext};
 function validNoteContext(n:Note) {
   if (n.draft !== undefined && typeof n.draft !== "boolean") return false;
   if (n.draft && (!n.set || n.shared || n.done)) return false;
+  if (n.meal !== undefined && (!n.meal || typeof n.meal.mealId!=="string" || typeof n.meal.label!=="string" || n.set!==undefined || n.draft)) return false;
   if (n.set === undefined) return true;
   const s=n.set;
   return s && typeof s.eventId==="string" && typeof s.liftId==="string"

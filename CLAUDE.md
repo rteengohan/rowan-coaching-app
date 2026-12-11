@@ -1,5 +1,7 @@
 # Just Keep Rowan Fitness (repo rowan-coaching-app): notes for every agent session
 
+> **Development branch first (2026-12-11):** read [`docs/developer-roadmap.md`](docs/developer-roadmap.md) before any work. It holds the owner's product direction, what exists versus local simulation versus planned, the sequenced roadmap and owners, and it **supersedes the older "push to `main`" and release steps below** for work on `claude/wizardly-tesla-8l1sbm`. No `main`, PR, deploy or live account changes unless Rowan explicitly asks in that session.
+
 - **Repo:** `rteengohan/rowan-coaching-app`, branch `main`. The repo is **public**. It needs its own Netlify project (not created yet). The owner's earlier consulting-team project and other class apps are separate: don't touch them.
 - **Course:** ISM 6427C. The work follows Dr. Lee's 16-step guide, which Rowan supplies in stages. Do only the current stage, then stop.
 - **Current stage:** Step 12 (build and test the installable PWA) done on 2026-12-10, **stopped before provisioning, live deploy and the live Step 15 edit**. Results: `tests/RESULTS.md`; contributors: `docs/step-12-contributions.md`; decisions: `docs/open-questions.md` Q24–Q30. The public demo runs signed out; everything needing an account is labelled and fails closed.

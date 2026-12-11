@@ -13,8 +13,8 @@ vi.mock("../../src/pilot/Capture", () => ({
 const day = "2026-12-10";
 const scope = "tester";
 const props = { scope, day, mode: "meals" as const, onBack: vi.fn(), onAsk: vi.fn() };
-const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 describe("calendar journal", () => {
@@ -30,22 +30,22 @@ describe("calendar journal", () => {
     render(<Journal {...props} />);
     expect(screen.getByText("jkr/v1/tester/Meal photo or video-0")).toBeTruthy();
     expect(screen.getByText(/Calories unknown/)).toBeTruthy();
-    click("Edit meal");
-    fill("Meal", "Lunch");
+    click(/^Edit /);
+    fill("Name", "Lunch");
     fill("Calories per serving", "200");
     fill("Servings eaten", "1.5");
     click("Use 300 calories");
     expect(screen.getByText("1,800")).toBeTruthy();
     click("Done");
-    click("+ Add a meal");
-    fill("Meal", "Dinner");
+    click("+ Add a meal or snack");
+    fill("Name", "Dinner");
     fill("Calories", "2000");
     expect(screen.getByText("Above target")).toBeTruthy();
     expect(screen.getByText("200")).toBeTruthy();
     expect(journalSummary(scope, day).meals).toBe(2);
-    click("What would Rowan do?");
+    click("What would Rowan do? (whole day)");
     expect(props.onAsk).toHaveBeenCalledWith(expect.stringContaining("2,300 calories"));
-    click("Edit Lunch");
+    click(/^Edit .*Lunch/);
     click("Delete meal");
     expect(deleteCapture).not.toHaveBeenCalled();
     click("Yes, delete");
