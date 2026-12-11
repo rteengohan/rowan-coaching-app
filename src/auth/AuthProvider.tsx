@@ -74,12 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const prev = shown === "loading" ? null : shown;
       if (prev?.session && prev.session.user.id === session.user.id && !prev.pending) {
-        // Same account (e.g. token refresh): keep the verified profile, no query, no flash.
+        // Same account (token refresh, user update): stay mounted with the current profile (no
+        // flash), then revalidate below. A failed read returns null, which clears any privileged
+        // flag; the next successful read restores the verified role.
         show({ session, profile: prev.profile });
-        return;
+      } else {
+        // New or different account: drop the previous identity and role immediately.
+        show({ session, profile: undefined, pending: true });
       }
-      // New or different account: drop the previous identity and role immediately.
-      show({ session, profile: undefined, pending: true });
       // Defer the profile query: never call Supabase from inside the auth callback.
       setTimeout(() => {
         if (!current(my)) return;
