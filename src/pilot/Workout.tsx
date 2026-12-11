@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Capture from "./Capture";
+import type { SetContext } from "./planner";
 import "./workout.css";
 
 type Target = { sets: number; reps: string; load?: string; cue?: string };
@@ -12,6 +13,7 @@ type Props = {
   targets?: Target[];
   onBack: () => void;
   onAsk: (question: string) => void;
+  onAskSet?: (context: SetContext) => void;
 };
 
 type Row = { lb: string; reps: string; done: boolean };
@@ -50,6 +52,37 @@ function read(key: string): Session | undefined {
 export function workoutStatus(scope: string, day: string, eventId: string): "new" | "active" | "done" {
   const data = read(keyFor(scope, day, eventId));
   return !data ? "new" : data.finished ? "done" : "active";
+}
+
+/** Only this exercise's clips are eligible. A stored note is never authority to open a blob. */
+export function clipsForSet(scope: string, day: string, context: SetContext) {
+  const session = read(keyFor(scope, day, context.eventId));
+  const ex = session?.lifts.find(lift => lift.id === context.liftId && lift.name === context.exercise);
+  const prefix = "jkr/v1/" + encodeURIComponent(scope) + "/clip/";
+  return ex?.media.filter(ref => ref.startsWith(prefix) && /^[a-zA-Z0-9-]+$/.test(ref.slice(prefix.length))) ?? [];
+}
+
+function AskSet({ex, eventId, onAskSet, unsaved}: {
+  ex: Lift; eventId: string; onAskSet: (context: SetContext) => void; unsaved: boolean;
+}) {
+  const [choice, choose] = useState(0);
+  const completed = ex.sets.flatMap((s, i) => {
+    if (!s.done || !valid(s)) return [];
+    const weight = Number(s.lb) === 0 ? "Bodyweight" : s.lb + " lb";
+    const effort = weight + " × " + s.reps + (timed(ex) ? " sec" : Number(s.reps) === 1 ? " rep" : " reps");
+    return [{eventId, liftId: ex.id, exercise: ex.name, number: i+1, effort}];
+  });
+  const selected = completed.find(s => s.number === choice) ?? completed.at(-1);
+  if (!selected) return null;
+  return <div className="gym-ask-set">
+    {completed.length === 1 ? <span>Set {selected.number} · {selected.effort}</span> :
+      <select aria-label={"Set to discuss for " + ex.name} value={selected.number}
+        onChange={e => choose(Number(e.target.value))}>
+        {completed.map(s => <option key={s.number} value={s.number}>Set {s.number} · {s.effort}</option>)}
+      </select>}
+    <button type="button" disabled={unsaved} aria-label={"Ask Rowan about " + ex.name + " set " + selected.number}
+      onClick={() => onAskSet(selected)}>Ask Rowan</button>
+  </div>;
 }
 
 function previous(scope: string, day: string) {
@@ -108,7 +141,7 @@ export default function Workout(props: Props) {
   return <Log key={storageKey} {...props} storageKey={storageKey}/>;
 }
 
-function Log({ day, scope, storageKey, title, exercises, targets, onAsk, onBack }: Props & {storageKey: string}) {
+function Log({ day, scope, storageKey, title, exercises, targets, eventId, onAsk, onAskSet, onBack }: Props & {storageKey: string}) {
   const [session, setSession] = useState<Session>(() => read(storageKey) ?? {
     lifts: exercises.map((n, i) => lift(n.trim(), "planned-" + i, targets?.[i])).filter(ex => ex.name),
     finished: false, restEnds: 0,
@@ -190,7 +223,7 @@ function Log({ day, scope, storageKey, title, exercises, targets, onAsk, onBack 
       return <article className="gym-lift" key={ex.id} aria-label={ex.name}>
         <div className="gym-name">
           <span>{String(index + 1).padStart(2, "0")}</span>
-          <h2>{ex.name}</h2>
+          <h2 data-lift-key={ex.id} tabIndex={-1}>{ex.name}</h2>
         </div>
         {ex.target && <p className="gym-goal"><strong>Goal</strong> · {ex.target.sets} × {ex.target.reps}{ex.target.load && " · " + ex.target.load}</p>}
         {ex.target?.cue && <p className="gym-hint">{ex.target.cue}</p>}
@@ -238,13 +271,14 @@ function Log({ day, scope, storageKey, title, exercises, targets, onAsk, onBack 
         </div>}
         {undo?.original.id === ex.id && !undo.removed && <button className="gym-undo" onClick={() => change(ex.id, { sets: undo.original.sets })}>Undo removed set</button>}
         <Capture value={ex.media} onChange={media => change(ex.id, { media })} accept="both" label={ex.name + " form"}/>
+        {onAskSet && <AskSet ex={ex} eventId={eventId} onAskSet={onAskSet} unsaved={unsaved}/>}
         <details className="gym-extras" open={ex.note ? true : undefined}>
           <summary>{finished ? "Notes & questions" : "Notes & options"}</summary>
           {finished ? <p>{ex.note}</p> :
             <textarea aria-label={ex.name + " notes"} rows={2} placeholder="How did that feel?"
               value={ex.note} onChange={e => change(ex.id, { note: e.target.value })}/>}
           <div className="gym-tools">
-            <button onClick={() => onAsk("Can we review my " + ex.name + " from " + format(day) + "?" + (ex.note ? " " + ex.note : ""))}>Ask Rowan</button>
+            <button onClick={() => onAsk("Can we review my " + ex.name + " from " + format(day) + "?")}>Ask Rowan</button>
             {!finished && !ex.media.length && <button onClick={() => {
               save({ lifts: lifts.filter(item => item.id !== ex.id) });
               setUndo({ original: ex, index, removed: true });

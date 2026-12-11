@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import "./capture.css";
 import { pictures } from "./pictures";
 import { SAMPLE_CLIP_URL } from "../capture/media-store.ts";
+import { useMediaNotice } from "../capture/MediaNotice.tsx";
+import { clearMediaAcknowledgement, hasMediaAcknowledgement } from "../capture/media-notice.ts";
 
 // Sandbox media never shares the older demo database. References are scoped to the
 // signed-in account, but browser storage is unencrypted. Use a single-user device.
@@ -31,6 +33,7 @@ export async function deleteCapture(ref: string) {
 export async function clearCaptures(scope: string) {
   const p = prefix(scope);
   await transaction(s => s.delete(IDBKeyRange.bound(p, p + "\uffff")));
+  clearMediaAcknowledgement(scope);
 }
 export async function saveCapture(blob: Blob, scope: string, accept: "photo"|"both") {
   const video = /^video\/(mp4|webm|quicktime|x-m4v|3gpp)(;|$)/i.test(blob.type);
@@ -73,6 +76,7 @@ type CaptureProps = {value: string[]; onChange:(refs:string[])=>void; accept:"ph
 type Mode = "photo" | "video";
 export default function Capture({value,onChange,accept,label}: CaptureProps) {
   const scope = useContext(MediaScope);
+  const privacy = useMediaNotice(scope);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [camera,setCamera] = useState<Mode|null>(null);
@@ -125,6 +129,12 @@ export default function Capture({value,onChange,accept,label}: CaptureProps) {
     finally { setBusy(false); }
   }
   function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    // The browser picker can outlive a reset. Never hold on to an unacknowledged file.
+    if (!hasMediaAcknowledgement(scope)) {
+      e.currentTarget.value = "";
+      setError("Choose Photo, Record or Upload to review your privacy settings first.");
+      return;
+    }
     const file = e.target.files?.[0]; e.target.value = "";
     if (file) void save(file);
   }
@@ -213,6 +223,7 @@ export default function Capture({value,onChange,accept,label}: CaptureProps) {
     finally { setBusy(false); }
   }
   return <div className="jk-capture" role="group" aria-label={label}>
+    {privacy.notice}
     {scope!=="sample" && <small>Saved in this browser only. No automatic sharing. Keep others out of frame.</small>}
     {value.length>0 && <div className="jk-captures">{value.map(ref=><figure key={ref}>
       <MediaPreview mediaRef={ref}/>
@@ -227,9 +238,9 @@ export default function Capture({value,onChange,accept,label}: CaptureProps) {
         <button type="button" onClick={cancel}>{started ? "Discard clip" : "Cancel"}</button>
       </div>
     </div> : <div className="jk-caps">
-      <button type="button" disabled={busy} onClick={()=>void open("photo")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
-      {accept==="both" && <button type="button" disabled={busy} onClick={()=>void open("video")}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4Z"/></svg>Record</button>}
-      <button type="button" disabled={busy} onClick={()=>upload.current?.click()}>Upload</button>
+      <button type="button" disabled={busy} onClick={()=>privacy.request(()=>void open("photo"))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
+      {accept==="both" && <button type="button" disabled={busy} onClick={()=>privacy.request(()=>void open("video"))}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4Z"/></svg>Record</button>}
+      <button type="button" disabled={busy} onClick={()=>privacy.request(()=>upload.current?.click())}>Upload</button>
     </div>}
     <input aria-label={label+" from device"} hidden type="file" accept={accept==="both"?"image/*,video/*":"image/*"} ref={upload} onChange={pick}/>
     {scope==="sample" && !camera && <details className="jk-try"><summary>Try sample media</summary>

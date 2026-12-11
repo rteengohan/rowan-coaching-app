@@ -63,7 +63,10 @@ describe("CaptureSheet", () => {
   });
 
   it("rejects an oversize video with a friendly error", async () => {
+    localStorage.clear();
     render(createElement(CaptureSheet, { open: true, onClose: () => {}, onAttach: () => {} }));
+    fireEvent.click(screen.getByTestId("pick-video"));
+    fireEvent.click(screen.getByRole("button", { name: "I understand, continue" }));
     const big = new File(["x"], "big.mp4", { type: "video/mp4" });
     Object.defineProperty(big, "size", { value: 101 * 1024 * 1024 });
     fireEvent.change(screen.getByTestId("video-input"), { target: { files: [big] } });

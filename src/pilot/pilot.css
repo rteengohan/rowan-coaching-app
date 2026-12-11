@@ -102,6 +102,15 @@
 .jk-note{padding:14px;border-radius:15px;background:#f2f6f1}
 .jk-note p{white-space:pre-wrap;margin-top:4px;color:var(--ink)}
 .jk-note :is(button,a){font-size:.84rem;margin-right:18px}
+.jk-note-set,.jk-set-context{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.jk-note-set{margin-block:7px;font-size:.93rem}
+.jk-set-context{padding:16px 18px;border-radius:15px;background:#173f34;color:white}
+.jk-set-context h2{color:inherit}
+.jk-set-context strong{color:var(--lime)}
+.jk-set-question,.jk-set-question :is(form,label){grid-template-columns:minmax(0,1fr)}
+.jk-set-question form .jk-set-help,.jk-set-question form small{font-weight:450;color:var(--muted);font-size:.9rem}
+.jk-set-question form [role=alert]{color:#8a2818}
+.jk-set-actions{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px}
 .jk-jump{justify-content:center;gap:8px;margin:0 auto 16px}
 .jk-jump input{width:auto;font-size:1rem;border-radius:12px;padding:6px 12px;border:1px solid #cedcd4}
 .jk-alert{padding:14px;border-radius:15px;color:#8a2818;background:#fff1e5;margin:0 auto 16px}

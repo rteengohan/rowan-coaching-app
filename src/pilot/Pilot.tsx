@@ -8,6 +8,8 @@ import type { Routine } from "../domain/types.ts";
 import type { DemoStore } from "../demo/store-contract.ts";
 import { MediaScope, clearCaptures } from "./Capture";
 import Workout, {workoutStatus} from "./Workout";
+import {SavedSetClip, SetQuestion} from "./SetQuestion";
+import type {SetContext, SetNote} from "./planner";
 import Journal, {journalSummary} from "./Journal";
 import Editor from "./Editor";
 import {dateKey,dateOf,shift,shiftMonth,dates,names,clock,fmt,readPlan,plannerKey,assigned,type Slot,type Planner,type Kind,type Note} from "./planner";
@@ -47,7 +49,10 @@ function resetSample(scope:"sample"|"practice") {
   const keys=Object.keys(localStorage).filter(key=>key.startsWith("jkr.gym.1/"+scope+"/") || key.startsWith("jk:journal:v1:"+scope+":") || key===plannerKey(scope));
   for (const key of keys) localStorage.removeItem(key);
 }
-export function Pilot({scope,developer,routines,demo}:Props) {
+export function Pilot(props:Props) {
+  return <ScopedPilot key={props.scope} {...props}/>;
+}
+function ScopedPilot({scope,developer,routines,demo}:Props) {
   const [query,setQuery]=useSearchParams();
   const sample=scope==="sample";
   const practice=scope==="practice";
@@ -61,6 +66,7 @@ export function Pilot({scope,developer,routines,demo}:Props) {
   const [reset,setReset]=useState(false);
   const [month,setMonth]=useState(()=>typeof window.matchMedia==="function" && window.matchMedia("(min-width: 830px)").matches);
   const main=useRef<HTMLElement>(null);
+  const returnLift=useRef<string | undefined>(undefined);
   const slots=plan.slots.slice().sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
   const selected=slots.filter(s=>s.day===day);
   const active=selected.find(s=>s.id===query.get("id"));
@@ -71,7 +77,11 @@ export function Pilot({scope,developer,routines,demo}:Props) {
     (requested==="edit" && (!active||status(active)==="new")) || requested==="more" || Object.hasOwn(tabs,requested)
     ? requested : "calendar";
   const summary=journalSummary(scope,day);
-  const openNotes=plan.notes.filter(n=>!n.done);
+  const openNotes=plan.notes.filter(n=>!n.done && !n.draft);
+  const editing = view==="support" ? plan.notes.find((n):n is SetNote=>
+    !!n.draft && !!n.set && n.id===query.get("id") && n.day===day) : undefined;
+  const savedSet = view==="support" && !editing ? plan.notes.find(n=>
+    !n.draft && !!n.set && n.id===query.get("id") && n.day===day) : undefined;
   const meetings=slots.filter(s=>s.kind!=="workout" && s.day>=today && s.day!==day);
   const next=slots.filter(s=>s.kind==="workout" && s.day>day && s.day>=today && status(s)!=="done")[0];
   const upcoming=[...meetings.slice(0,2),...(next?[next]:[])].sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
@@ -89,8 +99,15 @@ export function Pilot({scope,developer,routines,demo}:Props) {
   },[scope,blocked,plan]);
   useEffect(()=>{
     if (main.current) {main.current.focus({preventScroll:true});document.documentElement.scrollTop=0;}
+    if (view==="workout" && returnLift.current) {
+      const lift=Array.from(main.current?.querySelectorAll<HTMLElement>("[data-lift-key]") ?? [])
+        .find(el=>el.dataset.liftKey===returnLift.current);
+      lift?.focus({preventScroll:true});
+      lift?.scrollIntoView?.({block:"start"});
+    }
+    returnLift.current=undefined;
     setReset(false);
-  },[view,active?.id]);
+  },[view,active?.id,editing?.id,savedSet?.id]);
   function update(nextPlan:Planner) {
     if (blocked) {setError("Your stored calendar couldn't be read. No changes were made.");return false;}
     try {localStorage.setItem(plannerKey(scope),JSON.stringify(nextPlan));setPlan({plan:nextPlan,blocked:false}); setError("");return true;}
@@ -107,12 +124,25 @@ export function Pilot({scope,developer,routines,demo}:Props) {
     else go("calendar",d,undefined,true);
   }
   function ask(text:string) {setDraft(text);go("support");}
+  function askSet(set:SetContext) {
+    const previous=plan.notes.find(n=>n.draft && n.day===day && n.set?.eventId===set.eventId
+      && n.set.liftId===set.liftId && n.set.number===set.number && n.set.effort===set.effort);
+    if (previous) {go("support",day,previous.id);return;}
+    const body="Can we review my "+set.exercise+" from "+fmt(day)+", set "+set.number+" ("+set.effort+")?";
+    const note:SetNote={id:crypto.randomUUID(),day,body,done:false,draft:true,set};
+    if (update({...plan,notes:[note,...plan.notes]})) go("support",day,note.id);
+  }
+  function returnToLog(note:Note) {
+    const workout=slots.find(s=>s.kind==="workout" && s.day===note.day && s.id===note.set?.eventId);
+    if (workout) {returnLift.current=note.set?.liftId;go("workout",note.day,workout.id,true);}
+    else go("calendar",note.day,undefined,true);
+  }
   function save(s:Slot) {
     if(update({...plan,slots:[...plan.slots.filter(x=>x.id!==s.id),s]}))go("calendar",s.day,undefined,true);
   }
   function changeNote(note:Note) {return update({...plan,notes:plan.notes.map(n=>n.id===note.id?note:n)});}
   async function share(note:Note) {
-    if(!demo || pending || note.shared) return;
+    if(!sample || !demo || pending || note.shared || note.draft) return;
     setPending(true);
     try {
       const current=await demo.load();
@@ -200,7 +230,7 @@ export function Pilot({scope,developer,routines,demo}:Props) {
         </div>
         <p className="jk-hint">{sample?"Fictional schedule. ":practice?"Practice only. No sign-in or sync. ":""}Times in {zone}. Saved in this browser only.</p>
       </>}
-      {view==="workout" && active && <Workout scope={scope} day={day} title={active.title} exercises={active.exercises} targets={active.targets} eventId={active.id} onBack={back} onAsk={ask}/>}
+      {view==="workout" && active && <Workout scope={scope} day={day} title={active.title} exercises={active.exercises} targets={active.targets} eventId={active.id} onBack={back} onAsk={ask} onAskSet={askSet}/>}
       {(view==="progress" || view==="meals") && <>
         <div className="jk-jump"><button aria-label="Previous day" onClick={()=>go(view,shift(day,-1))}><Icon name="left"/></button><input aria-label="Journal date" type="date" value={day} onChange={e=>{if(e.target.value)go(view,e.target.value);}}/><button aria-label="Next day" onClick={()=>go(view,shift(day,1))}><Icon name="right"/></button></div>
         <Journal key={scope+day+view} scope={scope} day={day} mode={view} onBack={back} onAsk={ask}/>
@@ -216,20 +246,43 @@ export function Pilot({scope,developer,routines,demo}:Props) {
         <button className="jk-primary" onClick={()=>go("support")}>Prepare for your call ({openNotes.length})</button>
         <button className="jk-text" onClick={()=>go("edit",day,active.id)}>Edit meeting</button>
       </section>}
-      {view==="support" && <section className="jk-card jk-detail">
+      {editing && <SetQuestion key={editing.id} scope={scope} note={editing} back={()=>returnToLog(editing)}
+        discard={()=>{
+          if(update({...plan,notes:plan.notes.filter(n=>n.id!==editing.id)})) returnToLog(editing);
+        }}
+        save={next=>{
+          if (next.draft) return changeNote(next);
+          if (!update({...plan,notes:[next,...plan.notes.filter(n=>n.id!==next.id)]})) return false;
+          go("support",next.day,next.id,true);
+          return true;
+        }}/>}
+      {view==="support" && !editing && <section className="jk-card jk-detail">
         <button className="jk-text" onClick={back}>‹ Calendar</button><h1>Ask Rowan</h1>
-        <p>What would you like to talk through? Save it for your next call. {demo?"You can also add the text to the sample coach’s agenda.":"These notes stay on this device until you share them yourself."}</p>
+        {savedSet ? <p role="status">Saved for your call. {sample && demo?"Only the question text can go to the sample agenda.": "You can review it here anytime on this device."}</p> : <>
+        <p>What would you like to talk through? Save it for your next call. {sample && demo?"You can also add just the text to the sample coach’s agenda.":"These notes stay on this device until you share them yourself."}</p>
+        {plan.notes.filter(n=>n.draft).map(note=><div className="jk-note" key={note.id}>
+          <small>Private draft · {fmt(note.day)}</small>
+          <p>{note.set?.exercise} · Set {note.set?.number} · {note.set?.effort}</p>
+          <button className="jk-text" onClick={()=>go("support",note.day,note.id)}>Resume question</button>
+        </div>)}
         <form onSubmit={e=>{
           e.preventDefault(); if(!draft.trim()) return;
           if(update({...plan,notes:[{id:crypto.randomUUID(),day,body:draft.trim(),done:false},...plan.notes]})) setDraft("");
         }}><label>Your question<textarea value={draft} placeholder="Can we review my last set together?" maxLength={2000} onChange={e=>setDraft(e.target.value)}/></label>
           <button className="jk-primary" disabled={!draft.trim()}>Save for my call</button></form>
-        {plan.notes.map(note=><article key={note.id} className="jk-note"><small>{fmt(note.day)} · {note.done?"Discussed":"For your next call"}</small><p>{note.body}</p>
+        </>}
+        {plan.notes.filter(n=>!n.draft && (!savedSet || n.id===savedSet.id)).map(note=><article key={note.id} className="jk-note"><small>{fmt(note.day)} · {note.done?"Discussed":"For your next call"}</small>
+          {note.set && <div className="jk-note-set"><strong>{note.set.exercise} · Set {note.set.number} · {note.set.effort}</strong>
+            <SavedSetClip scope={scope} note={{...note,set:note.set}}/>
+          </div>}
+          <p>{note.body}</p>
           <small>{note.shared?"Added to the sample agenda.":"Saved on this device. Rowan hasn’t received this."}</small><br/>
+          {note.set && <button className="jk-text" onClick={()=>returnToLog(note)}>Back to workout</button>}
           <button className="jk-text" onClick={()=>changeNote({...note,done:!note.done})}>{note.done?"Reopen":"Mark discussed"}</button>
-          {demo && !note.done && (note.shared ? <Link to="/demo/agenda">See sample agenda</Link>:<button className="jk-text" disabled={pending} onClick={()=>void share(note)}>Add to sample agenda</button>)}
+          {sample && demo && !note.done && (note.shared ? <Link to="/demo/agenda">See sample agenda</Link>:<button className="jk-text" disabled={pending} onClick={()=>void share(note)}>Add to sample agenda</button>)}
           <button className="jk-text" onClick={()=>update({...plan,notes:plan.notes.filter(n=>n.id!==note.id)})}>Remove local note</button>
         </article>)}
+        {savedSet && <button className="jk-text" onClick={()=>go("support",day,undefined,true)}>All questions</button>}
         <details><summary>How does sharing work?</summary><p>Recordings, photos and daily logs stay in this browser. They aren’t sent to a coach. If you choose to share a sample question, only its text goes into the local sample agenda. Removing the note leaves that copy intact.</p></details>
       </section>}
       {view==="more" && <section className="jk-card jk-detail">

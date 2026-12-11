@@ -3,6 +3,8 @@
  * Blobs never leave the device in sample mode. Object URLs are tracked and revoked on clearMedia().
  */
 
+import { clearMediaAcknowledgement, DEMO_MEDIA_SCOPE } from "./media-notice.ts";
+
 export const SAMPLE_CLIP_REF = "sample:form-clip";
 export const SAMPLE_CLIP_URL = "/media/sample-form-clip.webm";
 export const SAMPLE_POSTER_URL = "/media/sample-form-poster.svg";
@@ -82,4 +84,5 @@ export async function clearMedia(): Promise<void> {
   for (const url of urls.values()) URL.revokeObjectURL(url);
   urls.clear();
   await run("readwrite", (s) => s.clear());
+  clearMediaAcknowledgement(DEMO_MEDIA_SCOPE);
 }

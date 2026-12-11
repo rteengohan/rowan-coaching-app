@@ -7,7 +7,21 @@ export const names = { workout: "Workout", solo: "1-on-1", group: "Group" };
 export type Kind = keyof typeof names;
 export type Target = {sets:number; reps:string; load?:string; cue?:string};
 export type Slot = {id:string; day:string; title:string; time:string; kind:Kind; exercises:string[]; targets?:Target[]};
-export type Note = {id:string; day:string; body:string; done:boolean; shared?:boolean};
+/** A snapshot survives corrections to the underlying log. A clip stays in scoped IndexedDB. */
+export type SetContext = {
+  eventId:string; liftId:string; exercise:string; number:number; effort:string; clip?:string;
+};
+export type Note = {id:string; day:string; body:string; done:boolean; shared?:boolean; set?:SetContext; draft?:boolean};
+export type SetNote = Note & {set:SetContext};
+function validNoteContext(n:Note) {
+  if (n.draft !== undefined && typeof n.draft !== "boolean") return false;
+  if (n.draft && (!n.set || n.shared || n.done)) return false;
+  if (n.set === undefined) return true;
+  const s=n.set;
+  return s && typeof s.eventId==="string" && typeof s.liftId==="string"
+    && typeof s.exercise==="string" && Number.isSafeInteger(s.number) && s.number>0
+    && typeof s.effort==="string" && (s.clip===undefined || typeof s.clip==="string");
+}
 export type Planner = {slots:Slot[]; notes:Note[]};
 const two = (n:number) => String(n).padStart(2,"0");
 export const dateKey = (d:Date) => d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate());
@@ -68,7 +82,7 @@ export function readPlan(scope:string,today:string) {
     const plan:Planner=JSON.parse(raw);
     const validDay=(day:string)=>typeof day==="string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && dateKey(dateOf(day))===day;
     if (!Array.isArray(plan.slots)||!Array.isArray(plan.notes)
-      ||plan.notes.some(n=>!n || typeof n.id!=="string"||typeof n.body!=="string"||typeof n.done!=="boolean"||!validDay(n.day))
+      ||plan.notes.some(n=>!n || typeof n.id!=="string"||typeof n.body!=="string"||typeof n.done!=="boolean"||!validDay(n.day)||!validNoteContext(n))
       ||plan.slots.some(s=>!s||!Array.isArray(s.exercises)||s.exercises.some(ex=>typeof ex!=="string")
       || !Object.hasOwn(names,s.kind)||typeof s.title!=="string"||typeof s.id!=="string"
       || (s.targets!==undefined && (!Array.isArray(s.targets)||s.targets.some(t=>!t||!Number.isInteger(t.sets)

@@ -119,6 +119,32 @@
 .jk .gym-log .gym-row .gym-check[aria-pressed="true"] { background: var(--green); color: #fff; }
 .jk .gym-log .gym-copy { padding: 0; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; }
 .jk .gym-log .gym-more { padding: 6px 14px; background: #edf4ef; }
+.jk .gym-ask-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  background: #eef6ee;
+  border-radius: 14px;
+  font-size: .9rem;
+}
+.jk .gym-ask-set span { padding: 6px 3px; font-weight: 650; }
+.jk .gym-name h2[data-lift-key] { scroll-margin-top: 32px; }
+.jk .gym-log:has(.jk-capture :is(.jk-lens,[role=status])) .gym-ask-set { display: none; }
+.jk .gym-log .gym-ask-set button { padding-inline: 3px; text-align: left; }
+.jk .gym-ask-set select, .jk .jk-set-question select {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 11px;
+  padding: 6px 10px;
+  font-size: 1rem;
+  background: white;
+  border: 1px solid #b8cdc6;
+  color: var(--ink);
+}
 .jk .gym-log .gym-undo { background: #eef4fc; color: #244e73; }
 .jk .gym-add { border: 1px dashed #93aba1; padding: 12px; border-radius: 15px; }
 .jk .gym-add input { flex: 1 1 120px; min-width: 100px; }

@@ -3,6 +3,8 @@ import type { ChangeEvent, JSX } from "react";
 import { Button } from "../ui/index.ts";
 import { deleteMedia, putMedia, SAMPLE_CLIP_REF } from "./media-store.ts";
 import { MediaPreview } from "./MediaPreview.tsx";
+import { useMediaNotice } from "./MediaNotice.tsx";
+import { DEMO_MEDIA_SCOPE, hasMediaAcknowledgement } from "./media-notice.ts";
 
 export interface CaptureAttachment {
   kind: "video" | "photo" | "voice";
@@ -44,6 +46,8 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | null>(null);
+  const generation = useRef(0);
+  const privacy = useMediaNotice(DEMO_MEDIA_SCOPE, p.open);
   const stagedRef = useRef<Staged | null>(null);
   stagedRef.current = staged;
 
@@ -57,13 +61,6 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
   // Closing the sheet discards an unattached draft and releases the microphone.
   useEffect(() => {
     if (p.open) return;
-    if (recorder.current && recorder.current.state !== "inactive") {
-      recorder.current.ondataavailable = null;
-      recorder.current.onstop = null;
-      recorder.current.stop();
-    }
-    recorder.current = null;
-    stopTracks();
     const s = stagedRef.current;
     if (s) void deleteMedia(s.mediaRef);
     setStaged(null);
@@ -72,11 +69,22 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
     setSeconds(0);
   }, [p.open]);
 
-  useEffect(() => () => stopTracks(), []);
+  useEffect(() => () => {
+    ++generation.current;
+    const rec = recorder.current;
+    if (rec) {
+      rec.ondataavailable = null;
+      rec.onstop = null;
+      if (rec.state !== "inactive") rec.stop();
+    }
+    recorder.current = null;
+    stopTracks();
+  }, [p.open]);
 
   if (!p.open) return null;
 
   async function stage(kind: Kind, blob: Blob, name: string, mimeType: string): Promise<void> {
+    const session = generation.current;
     if (blob.size > MAX_BYTES[kind]) {
       const what = kind === "voice" ? "voice note" : kind;
       setError(`That ${what} is ${mb(blob.size)}. The demo limit is ${mb(MAX_BYTES[kind])}. Try a shorter one.`);
@@ -88,6 +96,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
     }
     try {
       const mediaRef = await putMedia(blob);
+      if (generation.current !== session) { await deleteMedia(mediaRef); return; }
       setError(null);
       setStaged({ kind, mediaRef, mimeType, name });
     } catch {
@@ -97,7 +106,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
 
   function onFile(kind: "video" | "photo") {
     return (e: ChangeEvent<HTMLInputElement>): void => {
-      const file = e.target.files?.[0];
+      const file = hasMediaAcknowledgement(DEMO_MEDIA_SCOPE) ? e.target.files?.[0] : undefined;
       e.target.value = "";
       if (!file) return;
       const okType = kind === "video" ? file.type.startsWith("video/") : file.type.startsWith("image/");
@@ -110,6 +119,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
   }
 
   async function startVoice(): Promise<void> {
+    const session = ++generation.current;
     const mime = pickAudioMime();
     if (mime === null || !navigator.mediaDevices?.getUserMedia) {
       setVoice("unsupported");
@@ -117,6 +127,10 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
     }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== generation.current || document.hidden) {
+        s.getTracks().forEach(track => track.stop());
+        return;
+      }
       stream.current = s;
       const rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s);
       const chunks: Blob[] = [];
@@ -141,6 +155,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
         });
       }, 1000);
     } catch (err) {
+      if (session !== generation.current) return;
       stopTracks();
       const name = err instanceof DOMException ? err.name : "";
       setVoice(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unsupported");
@@ -193,17 +208,18 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
 
   return (
     <div className="stack" data-testid="capture-sheet">
+      {privacy.notice}
       <Button variant="primary" block onClick={useSample} data-testid="use-sample-clip">
         Use sample clip
       </Button>
       <p className="hint">A bodyweight squat clip, for demo only. It is not your goblet squat plan. No camera or microphone needed.</p>
 
       <div className="stack">
-        <Button variant="secondary" block onClick={() => videoInput.current?.click()} data-testid="pick-video">
+        <Button variant="secondary" block onClick={() => privacy.request(() => videoInput.current?.click())} data-testid="pick-video">
           Record or choose a video
         </Button>
         <input ref={videoInput} type="file" accept="video/*" capture="environment" onChange={onFile("video")} style={hidden} tabIndex={-1} aria-hidden="true" data-testid="video-input" />
-        <Button variant="secondary" block onClick={() => photoInput.current?.click()} data-testid="pick-photo">
+        <Button variant="secondary" block onClick={() => privacy.request(() => photoInput.current?.click())} data-testid="pick-photo">
           Take or choose a photo
         </Button>
         <input ref={photoInput} type="file" accept="image/*" capture="environment" onChange={onFile("photo")} style={hidden} tabIndex={-1} aria-hidden="true" data-testid="photo-input" />
@@ -213,7 +229,7 @@ export function CaptureSheet(p: { open: boolean; onClose(): void; onAttach(a: Ca
             Stop recording ({seconds}s)
           </Button>
         ) : (
-          <Button variant="secondary" block onClick={() => void startVoice()} data-testid="record-voice">
+          <Button variant="secondary" block onClick={() => privacy.request(() => void startVoice())} data-testid="record-voice">
             Record a voice note
           </Button>
         )}

@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Button, Card, Field, StatusBadge } from "../../ui/index.ts";
 import { MediaPreview } from "../../capture/MediaPreview.tsx";
+import { useMediaNotice } from "../../capture/MediaNotice.tsx";
+import { DEMO_MEDIA_SCOPE, hasMediaAcknowledgement } from "../../capture/media-notice.ts";
 import { putMedia, deleteMedia } from "../../capture/media-store.ts";
 import { ActionError, newId, useAsyncAction } from "../../app/demo-helpers.tsx";
 import type { DemoState, DemoStore } from "../../demo/store-contract.ts";
@@ -45,6 +47,7 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
   const [photoError, setPhotoError] = useState("");
   const action = useAsyncAction();
   const fileRef = useRef<HTMLInputElement>(null);
+  const privacy = useMediaNotice(DEMO_MEDIA_SCOPE);
 
   const todays = p.state.foodEntries.filter((e) => e.clientId === DEMO_CLIENT_ID && p.todayOf(e.loggedAt) === p.today);
   const targetNum = target.trim() !== "" && Number.isSafeInteger(Number(target)) && Number(target) > 0 ? Number(target) : null;
@@ -60,8 +63,13 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
       setPhotoError(copy.photoTooBig);
       return;
     }
-    if (photo) await deleteMedia(photo);
-    setPhoto(await putMedia(file));
+    try {
+      const next = await putMedia(file);
+      if (photo) await deleteMedia(photo);
+      setPhoto(next);
+    } catch {
+      setPhotoError("This browser couldn’t save your photo. Check storage or continue with your question.");
+    }
   }
 
   function submit(mode: ShareMode | "draft") {
@@ -95,13 +103,18 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
         <textarea rows={3} maxLength={500} data-testid="wwrd-text" value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       <div className="stack">
+        {privacy.notice}
         <input
           ref={fileRef}
           type="file"
           accept="image/*"
-          className="visually-hidden"
+          hidden
           data-testid="wwrd-photo-input"
-          onChange={(e) => void pickPhoto(e.target.files?.[0])}
+          onChange={(e) => {
+            const file = hasMediaAcknowledgement(DEMO_MEDIA_SCOPE) ? e.currentTarget.files?.[0] : undefined;
+            e.currentTarget.value = "";
+            if (file) void pickPhoto(file);
+          }}
           aria-label={copy.photo}
         />
         {photo ? (
@@ -112,7 +125,7 @@ export function AskRowanFood(p: { state: DemoState; store: DemoStore; today: Iso
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="secondary" onClick={() => privacy.request(() => fileRef.current?.click())}>
             {copy.photo}
           </Button>
         )}

@@ -18,6 +18,10 @@ function Harness({ initial = [], scope = "sample", changed }: {
   </MediaScope.Provider>;
 }
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const firstRequest = (name: string) => {
+  click(name);
+  click("I understand, continue");
+};
 const blob = (type: string, text = "synthetic media") => new Blob([text], { type });
 const mockStream = () => {
   const camera = { stop: vi.fn() };
@@ -42,6 +46,7 @@ const getUserMedia = vi.fn();
 const makePreview = vi.fn((_: Blob) => "blob:synthetic-preview");
 const revoke = vi.fn();
 beforeEach(() => {
+  localStorage.clear();
   vi.clearAllMocks();
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IDBKeyRange", IDBKeyRange);
@@ -63,6 +68,7 @@ describe("Calendar media", () => {
   it("stores an upload, previews its bytes again after remount and removes only on confirmation", async () => {
     const changed = vi.fn<(refs: string[]) => void>();
     const ui = render(<Harness changed={changed}/>);
+    firstRequest("Upload");
     fireEvent.change(screen.getByLabelText("Workout from device"), { target: { files: [blob("image/jpeg")] } });
     expect((await screen.findByAltText("Your saved photo")).getAttribute("src")).toBe("blob:synthetic-preview");
     expect(await makePreview.mock.calls[0]?.[0].text()).toBe("synthetic media");
@@ -107,6 +113,7 @@ describe("Calendar media", () => {
       await expect(saveCapture(oversized, "sample", "both")).rejects.toThrow(limit + " MB");
     }
     render(<Harness/>);
+    firstRequest("Upload");
     fireEvent.change(screen.getByLabelText("Workout from device"), { target: { files: [blob("image/svg+xml")] } });
     expect((await screen.findByRole("alert")).textContent).toContain("Use a photo");
     expect(makePreview).not.toHaveBeenCalled();
@@ -115,7 +122,7 @@ describe("Calendar media", () => {
   it("keeps upload available after camera denial and asks for audio only for video", async () => {
     getUserMedia.mockRejectedValue(new Error("Permission denied"));
     render(<Harness/>);
-    click("Photo");
+    firstRequest("Photo");
     await screen.findByText(/Allow camera access/);
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false }));
     click("Record");
@@ -129,7 +136,7 @@ describe("Calendar media", () => {
     getUserMedia.mockResolvedValue(stream);
     const changed = vi.fn<(refs: string[]) => void>();
     render(<Harness changed={changed}/>);
-    click("Record");
+    firstRequest("Record");
     await screen.findByLabelText("Camera preview");
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: true }));
     click("Start recording");
@@ -150,7 +157,7 @@ describe("Calendar media", () => {
       callback(blob("image/jpeg", "synthetic frame"));
     });
     render(<Harness/>);
-    click("Photo");
+    firstRequest("Photo");
     const preview = await screen.findByLabelText("Camera preview");
     Object.defineProperties(preview, { videoWidth: { value: 640 }, videoHeight: { value: 480 } });
     click("Save photo");
@@ -167,7 +174,7 @@ describe("Calendar media", () => {
     getUserMedia.mockResolvedValue(stream);
     const changed = vi.fn();
     const ui = render(<Harness changed={changed}/>);
-    click("Record");
+    firstRequest("Record");
     await screen.findByLabelText("Camera preview");
     click("Start recording");
     if (action === "discard") click("Discard clip");
@@ -182,7 +189,7 @@ describe("Calendar media", () => {
     let grant!: () => void;
     getUserMedia.mockImplementation(() => new Promise(resolve => { grant = () => resolve(stream); }));
     const ui = render(<Harness/>);
-    click("Record");
+    firstRequest("Record");
     ui.unmount();
     await act(async () => { grant(); });
     expect(camera.stop).toHaveBeenCalledTimes(1);
