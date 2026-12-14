@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { newId } from "../app/demo-helpers.tsx";
 import type { Routine } from "../domain/types.ts";
-import { assigned, clock, dateKey, dateOf, fmt, names, type Kind, type Slot } from "./planner";
+import { assigned, clock, dateKey, dateOf, fmt, names, type Kind, type Slot, safeLink } from "./planner";
 import "./editor.css";
 
 type Props = {
@@ -40,6 +40,7 @@ function EventForm({day, slot, slots, routines, onSave, onCancel, onDelete}: Pro
   const [titles,setTitles] = useState<Record<Kind,string>>(() => ({ workout: "", solo: "", group: "", ...(slot && { [slot.kind]: slot.title }) }));
   const [source,setSource] = useState(slot?.kind === "workout" && slot.targets?.length ? "original" : "");
   const [lines,setLines] = useState(slot?.exercises.join("\n") ?? "");
+  const [link,setLink] = useState(slot?.link ?? "");
   const [confirm,setConfirm] = useState(false);
   const [error,setError] = useState("");
   const workouts = reusable(slots,slot);
@@ -58,11 +59,17 @@ function EventForm({day, slot, slots, routines, onSave, onCancel, onDelete}: Pro
       setError("Choose a date and time to continue.");
       return;
     }
+    const joinLink = kind === "workout" || !link.trim() ? null : safeLink(link);
+    if (kind !== "workout" && link.trim() && !joinLink) {
+      setError("Paste the full meeting link, starting with https://");
+      return;
+    }
     const exercises = kind === "workout" ? plan?.exercises ?? split(lines) : [];
     const targets = kind === "workout" ? plan?.targets : undefined;
     onSave({
       id:slot?.id ?? newId(), day:when, time, kind, title:title.trim() || defaults[kind],
       exercises:[...exercises], ...(targets?.length ? { targets: targets.map(t => ({...t})) } : {}),
+      ...(joinLink ? { link: joinLink } : {}),
     });
   }
 
@@ -92,6 +99,8 @@ function EventForm({day, slot, slots, routines, onSave, onCancel, onDelete}: Pro
         <label>Time<input type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>
       </div>
       {conflict && <p role="status">You already have “{conflict.title}” at {clock(time)}. You can still save both.</p>}
+      {kind !== "workout" && <label>Meeting link (optional)<input type="url" inputMode="url" placeholder="https://meet.google.com/… or https://zoom.us/j/…"
+        maxLength={500} value={link} onChange={e => setLink(e.target.value)} /></label>}
       {kind === "workout" && options.size > 0 && <label>Routine
         <select value={source} onChange={e => {
           const picked = options.get(e.target.value);

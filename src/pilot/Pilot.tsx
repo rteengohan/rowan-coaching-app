@@ -254,8 +254,11 @@ function ScopedPilot({scope,developer,routines,demo}:Props) {
         <button className="jk-text" onClick={back}>‹ Calendar</button>
         <small className={"jk-kind jk-"+active.kind}><i className={"jk-pip jk-"+active.kind}/>{names[active.kind]}</small>
         <h1>{active.title}</h1><p>{fmt(day)} · {clock(active.time)} · {zone}</p>
-        <p>This reminder is on your device. Video calls aren’t connected yet.</p>
-        <button className="jk-primary" onClick={()=>go("support")}>Prepare for your call ({openNotes.length})</button>
+        {active.link
+          ? <p><a className="jk-primary" href={active.link} target="_blank" rel="noopener noreferrer">Join call<span className="visually-hidden"> (opens {new URL(active.link).hostname} in a new tab)</span></a><br/><small>Opens {new URL(active.link).hostname}. The link is saved on this device only.</small></p>
+          : <p>No meeting link yet. Edit the meeting to paste your Meet or Zoom link.</p>}
+        {active.kind==="group" && <p>This is a group session. Your private questions, meals and clips are never shared here.</p>}
+        <button className={active.link?"jk-text":"jk-primary"} onClick={()=>go("support")}>Prepare for your call ({openNotes.length})</button>
         <button className="jk-text" onClick={()=>go("edit",day,active.id)}>Edit meeting</button>
       </section>}
       {editing && <SetQuestion key={editing.id} scope={scope} note={editing} back={()=>returnToLog(editing)}

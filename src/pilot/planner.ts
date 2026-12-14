@@ -6,7 +6,16 @@ import type { Routine } from "../domain/types.ts";
 export const names = { workout: "Workout", solo: "1-on-1", group: "Group" };
 export type Kind = keyof typeof names;
 export type Target = {sets:number; reps:string; load?:string; cue?:string};
-export type Slot = {id:string; day:string; title:string; time:string; kind:Kind; exercises:string[]; targets?:Target[]};
+export type Slot = {id:string; day:string; title:string; time:string; kind:Kind; exercises:string[]; targets?:Target[]; link?:string};
+/** A private meeting link (e.g. Google Meet or Zoom): https only, no credentials, at most 500 characters. */
+export function safeLink(raw:string):string|null {
+  const text=raw.trim();
+  if (!text || text.length>500) return null;
+  try {
+    const u=new URL(text);
+    return u.protocol==="https:" && !u.username && !u.password && u.hostname.includes(".") ? u.toString() : null;
+  } catch { return null; }
+}
 /** A snapshot survives corrections to the underlying log. A clip stays in scoped IndexedDB. */
 export type SetContext = {
   eventId:string; liftId:string; exercise:string; number:number; effort:string; clip?:string;
@@ -90,6 +99,7 @@ export function readPlan(scope:string,today:string) {
       || !Object.hasOwn(names,s.kind)||typeof s.title!=="string"||typeof s.id!=="string"
       || (s.targets!==undefined && (!Array.isArray(s.targets)||s.targets.some(t=>!t||!Number.isInteger(t.sets)
         ||typeof t.reps!=="string" || (t.load!=null&&typeof t.load!=="string") || (t.cue!=null && typeof t.cue!=="string"))))
+      || (s.link!==undefined && (s.kind==="workout" || typeof s.link!=="string" || safeLink(s.link)===null))
       || !validDay(s.day)||typeof s.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time))) throw Error();
     return {plan,blocked:false};
   } catch {return {plan:fallback,blocked:true};}

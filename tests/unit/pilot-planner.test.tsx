@@ -131,7 +131,8 @@ describe("calendar access and navigation", () => {
     expect(screen.getByRole("button", {name:"Start workout"})).toBeTruthy();
     click(/^1:00 PM · Group\s*Squad call/);
     expect(screen.getByRole("heading", {name:"Squad call"})).toBeTruthy();
-    expect(screen.getByText(/Video calls aren’t connected/)).toBeTruthy();
+    expect(screen.getByText(/This is a group session/)).toBeTruthy();
+    expect(screen.getByText(/No meeting link yet/)).toBeTruthy();
     click("Prepare for your call (0)");
     fill("Your question", ask);
     click("Save for my call");
